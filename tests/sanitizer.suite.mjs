@@ -28,7 +28,7 @@ export function registerSanitizerTests(load) {
 			const { firstPostImageMarkup } = await load('/src/features/content/editor/content-sanitizer.ts');
 			const html = '<img src="http://bad.test/a.png"><p>Hola</p><img src="data:image/webp;base64,AAAA" alt="uno"><img src="https://ok.test/2.png">';
 			const img = firstPostImageMarkup(html);
-			assert.equal(img, '<img src="data:image/webp;base64,AAAA" alt="uno" />');
+			assert.equal(img, '<img src="data:image/webp;base64,AAAA" alt="uno">');
 		});
 
 		it('keeps canonical URLs for database-backed media', async () => {
