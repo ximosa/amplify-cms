@@ -26,12 +26,13 @@ function normalizeAnchorElement(anchor: Element): void {
 	if (href !== null && !SAFE_LINK_HREF.test(href)) {
 		anchor.removeAttribute('href');
 	}
-	if (anchor.getAttribute('target') === '_blank') {
+	if (anchor.getAttribute('target') === '_blank' || anchor.hasAttribute('href')) {
 		const relParts = new Set((anchor.getAttribute('rel') ?? '').split(/\s+/).filter(Boolean));
 		relParts.add('noopener');
 		relParts.add('noreferrer');
 		anchor.setAttribute('rel', [...relParts].join(' '));
-	} else {
+	}
+	if (anchor.getAttribute('target') !== '_blank') {
 		anchor.removeAttribute('target');
 	}
 }
@@ -64,7 +65,7 @@ export function sanitizePostContent(content: string | null | undefined): string 
 	const root = DOMPurify.sanitize(content, {
 		ALLOWED_TAGS: ALLOWED_POST_TAGS,
 		ALLOWED_ATTR: [...LINK_ATTRS, ...IMAGE_LAYOUT_ATTRS],
-		ADD_ATTR: ['target'],
+		ADD_ATTR: ['target', 'width', 'height'],
 		ALLOW_DATA_ATTR: false,
 		ALLOWED_URI_REGEXP,
 		RETURN_DOM: true,

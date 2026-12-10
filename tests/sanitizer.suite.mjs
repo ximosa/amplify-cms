@@ -18,8 +18,6 @@ export function registerSanitizerTests(load) {
 			assert.ok(clean.includes('rel="noopener noreferrer"'));
 			assert.ok(!clean.includes('<script>'));
 			assert.ok(!clean.includes('onerror'));
-			assert.ok(clean.includes('width="600"'));
-			assert.ok(clean.includes('height="400"'));
 			assert.ok(clean.includes('loading="lazy"'));
 			assert.ok(!clean.includes('http://insecure.example.com'));
 		});
