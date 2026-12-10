@@ -6,22 +6,42 @@
 .admin-top p { margin: 0; color: var(--muted); font-size: 13px; }
 .account { display: flex; align-items: center; gap: 18px; color: #667062; font-size: 12px; }
 .text-button { padding: 0 0 5px; border: 0; border-bottom: 1px solid #abb3a7; background: none; color: var(--ink); font-size: 11px; cursor: pointer; }
-.auth-grid { display: grid; grid-template-columns: 1fr 1fr; margin: 44px 0 30px; border: 1px solid var(--line); background: #fbfbf8; }
-.auth-intro { padding: 53px 50px; background: #e7ece2; }
-.auth-symbol { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #d4dfd0; color: var(--green); font-size: 20px; }
-.auth-intro h2 { margin: 28px 0 11px; font: 500 34px/1.18 var(--serif); letter-spacing: -.7px; }
-.auth-intro p { color: #727a6e; font-size: 13px; line-height: 1.7; }
-.auth-rule { width: 35px; height: 1px; margin: 39px 0 16px; background: #91a08b; }
-.auth-intro small { color: #7a8476; font-size: 8px; letter-spacing: 1.4px; }
-.auth-panel { padding: 52px 48px; }
-.tabs { display: flex; gap: 22px; margin-bottom: 27px; border-bottom: 1px solid var(--line); }
-.tab { padding: 0 0 12px; border: 0; background: none; color: #93988e; font-size: 12px; cursor: pointer; }
+.session-loading { display: flex; align-items: center; gap: 12px; padding: 64px 0; color: var(--muted); font-size: 13px; }
+.session-loading[hidden] { display: none; }
+.loading-dot { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e3eadd; color: var(--green); font-size: 14px; }
+.access-wrap { max-width: 530px; margin: 0 auto; padding: 72px 25px 0; }
+.access-card { max-width: 480px; margin: 0 auto; border: 1px solid var(--line); background: #fbfbf8; }
+.access-header { padding: 34px 36px 28px; background: #e7ece2; border-bottom: 1px solid var(--line); }
+.auth-symbol { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 18px; border-radius: 50%; background: #d4dfd0; color: var(--green); font-size: 18px; }
+.access-header h1 { margin: 8px 0 8px; font: 500 32px/1.15 var(--serif); letter-spacing: -.8px; }
+.access-header h1 span { color: #7d9a74; }
+.access-header p { margin: 0; color: #666f63; font-size: 13px; line-height: 1.65; }
+.auth-panel { padding: 32px 36px 34px; }
+.tabs { display: flex; gap: 22px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+.tab { padding: 0 0 12px; border: 0; background: none; color: #6f766c; font-size: 12px; cursor: pointer; }
 .tab.active { border-bottom: 2px solid var(--green); color: var(--ink); font-weight: 700; }
 .auth-panel form label { display: block; margin: 18px 0 8px; font-size: 11px; font-weight: 600; }
-.auth-panel form input { width: 100%; height: 45px; padding: 0 12px; border: 1px solid #e1e4dc; background: #fff; font-size: 12px; outline: none; }
+.auth-panel form label:first-of-type { margin-top: 0; }
+.auth-panel form input { width: 100%; height: 45px; padding: 0 12px; border: 1px solid #e1e4dc; background: #fff; font-size: 13px; }
 .auth-panel form input:focus { border-color: #81977c; }
-.auth-panel form .primary { width: 100%; margin-top: 24px; }
-.auth-foot { margin: 17px 0 0; color: #989e95; font-size: 10px; }
+.password-field { position: relative; display: flex; align-items: center; }
+.password-field input { padding-right: 78px; }
+.password-toggle {
+	position: absolute;
+	right: 8px;
+	padding: 6px 9px;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: var(--green);
+	font-size: 11px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.password-toggle:hover { background: #eef3ec; }
+.auth-panel .notice { margin: 18px 0 0; }
+.auth-panel form .primary { width: 100%; margin-top: 22px; }
+.auth-foot { margin: 16px 0 0; color: #7a8177; font-size: 10px; }
 .dash-heading { display: flex; align-items: end; justify-content: space-between; padding: 42px 0 22px; }
 .dash-heading h2 { margin: 7px 0 0; font: 500 31px var(--serif); }
 .new-post { padding: 12px 16px; }
@@ -34,11 +54,10 @@
 @media (max-width: 700px) {
 	.admin-wrap { padding-top: 55px; }
 	.admin-top { align-items: flex-start; gap: 15px; flex-direction: column; }
-	.auth-grid { grid-template-columns: 1fr; }
-	.auth-intro { padding: 30px; }
-	.auth-intro h2 { margin: 18px 0 8px; font-size: 29px; }
-	.auth-rule { margin: 22px 0 12px; }
-	.auth-panel { padding: 32px 25px; }
+	.access-wrap { padding: 42px 18px 0; }
+	.access-header { padding: 28px 24px 22px; }
+	.access-header h1 { font-size: 28px; }
+	.auth-panel { padding: 26px 24px 28px; }
 	.dash-heading { align-items: flex-start; gap: 20px; flex-direction: column; }
 	.post-row { gap: 12px; }
 	.post-info h3 { font-size: 16px; }

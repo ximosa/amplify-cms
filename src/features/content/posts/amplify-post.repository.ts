@@ -1,7 +1,7 @@
 import type { BackendClient } from '@aws-amplifygen3/backend-client-js';
 import { normalizeBackendError } from '../../../core/errors';
 import type { PostsRepository } from './post.repository';
-import type { Post, PostInput, PostSummary, PostUpdate } from './post.types';
+import type { Post, PostInput, PostListPage, PostSummary, PostUpdate } from './post.types';
 
 type Client = BackendClient;
 
@@ -9,15 +9,31 @@ export function createAmplifyPostsRepository(client: Client): PostsRepository {
 	return {
 		async listPublished() {
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,content,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.select('id,title,slug,content,status,created_at,updated_at,post_categories(categories(id,name,slug))')
 				.eq('status', 'published').order('created_at', { ascending: false });
 			if (error) throw normalizeBackendError(error);
 			return (data ?? []) as Post[];
+		},
+		async listPublishedPage(page, pageSize) {
+			const offset = (page - 1) * pageSize;
+			const { data, error } = await client.from('posts')
+				.select('id,title,slug,status,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.eq('status', 'published').order('created_at', { ascending: false }).order('id', { ascending: false })
+				.range(offset, offset + pageSize);
+			if (error) throw normalizeBackendError(error);
+			return toPostListPage(data ?? [], page, pageSize);
 		},
 		async findPublishedBySlug(slug) {
 			const { data, error } = await client.from('posts')
 				.select('id,title,slug,content,status,created_at,updated_at,post_categories(categories(id,name,slug))')
 				.eq('slug', slug).eq('status', 'published').maybeSingle();
+			if (error) throw normalizeBackendError(error);
+			return data as Post | null;
+		},
+		async findPublishedById(id) {
+			const { data, error } = await client.from('posts')
+				.select('id,title,slug,content,status,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.eq('id', id).eq('status', 'published').maybeSingle();
 			if (error) throw normalizeBackendError(error);
 			return data as Post | null;
 		},
@@ -27,6 +43,15 @@ export function createAmplifyPostsRepository(client: Client): PostsRepository {
 				.order('created_at', { ascending: false });
 			if (error) throw normalizeBackendError(error);
 			return (data ?? []) as Post[];
+		},
+		async listReadablePage(page, pageSize) {
+			const offset = (page - 1) * pageSize;
+			const { data, error } = await client.from('posts')
+				.select('id,title,slug,status,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.order('created_at', { ascending: false }).order('id', { ascending: false })
+				.range(offset, offset + pageSize);
+			if (error) throw normalizeBackendError(error);
+			return toPostListPage(data ?? [], page, pageSize);
 		},
 		async findReadableById(id) {
 			const { data, error } = await client.from('posts')
@@ -42,9 +67,11 @@ export function createAmplifyPostsRepository(client: Client): PostsRepository {
 			if (error) throw normalizeBackendError(error);
 			return data as Post | null;
 		},
-		async listVisibleToCurrentUser() {
-			const { data, error } = await client.from('posts')
-				.select('id,title,slug,status,updated_at').order('updated_at', { ascending: false });
+		async listVisibleToCurrentUser(authorId) {
+			let query = client.from('posts')
+				.select('id,title,slug,status,updated_at');
+			if (authorId) query = query.eq('author_id', authorId);
+			const { data, error } = await query.order('updated_at', { ascending: false });
 			if (error) throw normalizeBackendError(error);
 			return (data ?? []) as PostSummary[];
 		},
@@ -75,11 +102,21 @@ export function createAmplifyPostsRepository(client: Client): PostsRepository {
 			return (data ?? []).map((row: { category_id: number }) => row.category_id);
 		},
 		async replaceCategoryIds(postId, categoryIds) {
-			const removed = await client.from('post_categories').delete().eq('post_id', postId);
-			if (removed.error) throw normalizeBackendError(removed.error);
-			if (categoryIds.length === 0) return;
-			const { error } = await client.from('post_categories').insert(categoryIds.map(categoryId => ({ post_id: postId, category_id: categoryId })));
+			const { error } = await client.rpc('replace_post_categories', {
+				p_post_id: postId,
+				p_category_ids: categoryIds,
+			});
 			if (error) throw normalizeBackendError(error);
 		},
+	};
+}
+
+function toPostListPage(data: unknown[], page: number, pageSize: number): PostListPage {
+	const rows = data as PostSummary[];
+	return {
+		posts: rows.slice(0, pageSize),
+		page,
+		pageSize,
+		hasMore: rows.length > pageSize,
 	};
 }

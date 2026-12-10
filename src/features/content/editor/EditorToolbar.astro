@@ -1,17 +1,24 @@
 <div id="editor-toolbar" class="editor-toolbar" role="toolbar" aria-label="Herramientas de formato">
-	<button type="button" data-editor-action="bold" title="Negrita"><b>B</b></button>
-	<button type="button" data-editor-action="italic" title="Cursiva"><i>I</i></button>
-	<button type="button" data-editor-action="underline" title="Subrayado"><u>U</u></button>
+	<button type="button" data-editor-action="bold" title="Negrita" aria-pressed="false"><b>B</b></button>
+	<button type="button" data-editor-action="italic" title="Cursiva" aria-pressed="false"><i>I</i></button>
+	<button type="button" data-editor-action="underline" title="Subrayado" aria-pressed="false"><u>U</u></button>
 	<span class="tool-divider"></span>
-	<button type="button" data-editor-action="heading" title="Subtítulo">H2</button>
-	<button type="button" data-editor-action="bullet" title="Lista con viñetas">☷</button>
-	<button type="button" data-editor-action="ordered" title="Lista numerada">1.</button>
-	<button type="button" data-editor-action="quote" title="Cita">“ ”</button>
+	<button type="button" data-editor-action="heading" title="Subtítulo" aria-pressed="false">H2</button>
+	<button type="button" data-editor-action="heading3" title="Subtítulo menor" aria-pressed="false">H3</button>
+	<button type="button" data-editor-action="bullet" title="Lista con viñetas" aria-pressed="false">☷</button>
+	<button type="button" data-editor-action="ordered" title="Lista numerada" aria-pressed="false">1.</button>
+	<button type="button" data-editor-action="quote" title="Cita" aria-pressed="false">“ ”</button>
 	<span class="tool-divider"></span>
-	<button type="button" data-editor-action="link" title="Insertar enlace">↗</button>
+	<button type="button" data-editor-action="link" title="Insertar enlace" aria-pressed="false">↗</button>
 	<button type="button" data-editor-action="image" title="Insertar imagen por URL">▧ URL</button>
 	<button type="button" data-editor-action="upload" title="Subir imagen">＋ Imagen</button>
 	<span class="tool-spacer"></span>
 	<button type="button" data-editor-action="undo" title="Deshacer">↶</button>
 	<button type="button" data-editor-action="redo" title="Rehacer">↷</button>
+	<div class="editor-inline-bar" data-editor-bar hidden>
+		<input type="text" data-editor-input autocomplete="off" />
+		<button type="button" class="inline-apply" data-editor-apply>Aplicar</button>
+		<button type="button" class="inline-cancel" data-editor-cancel>Cancelar</button>
+	</div>
+	<p class="editor-inline-error" data-editor-error role="alert" hidden></p>
 </div>

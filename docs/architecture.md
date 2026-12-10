@@ -64,8 +64,12 @@ No crees de antemano módulos de roles, biblioteca multimedia, temas o extension
 - Los estilos de editor reutilizables están en `styles/editor.css`; los estilos de una pantalla se mantienen junto a la función que los usa.
 - Conserva semántica HTML, etiquetas asociadas a controles, estados accesibles y `:focus-visible`.
 
+Las imágenes se guardan en la tabla PostgreSQL `media_assets` como contenido binario codificado en base64, separado de `posts.content`. La API acepta imágenes WebP, PNG y JPEG de hasta 600 KB tras compresión y entrega el contenido desde `/api/media/<uuid>`. La URL es pública y no contiene credenciales; publicar el artículo hace visible la URL de sus imágenes. Este almacenamiento evita S3, aunque consume el espacio y las copias de seguridad de la base de datos.
+
 ## API y errores
 
 `src/pages/api/posts.ts` es el adaptador HTTP para la función de publicaciones. Los métodos delegan en servicios, validan datos y normalizan los errores con `core/api-response.ts`. Al añadir un endpoint, conserva la autorización del servicio/RLS, valida la entrada antes de persistirla y usa respuestas con códigos HTTP y errores consistentes.
+
+El listado `GET /api/posts?page=1&limit=20` devuelve metadatos de publicaciones, paginación (`page`, `pageSize`, `hasMore`) y nunca incluye el campo `content`. Los detalles se consultan con `GET /api/posts?id=<id>` o `GET /api/posts?slug=<slug>` y responden `{ post }`; si no existe o no es visible, responden 404. Las peticiones anónimas consultan publicaciones publicadas; las autenticadas quedan limitadas por RLS.
 
 Actualmente la API REST es la interfaz implementada. GraphQL no está configurado; si se necesita en el futuro, puede añadirse como otro adaptador sobre los mismos servicios, sin mover reglas de negocio a los resolvers.

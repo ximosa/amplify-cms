@@ -9,7 +9,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test": "node --test tests/index.test.mjs"
   },
   "dependencies": {
     "@aws-amplifygen3/adapter-astro": "^1.0.1",
@@ -19,5 +20,12 @@
     "@tiptap/starter-kit": "^3.35.2",
     "astro": "^7.5.0",
     "sanitize-html": "^2.18.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
+    "@types/sanitize-html": "^2.16.2",
+    "eslint": "^10.16.0",
+    "typescript": "^6.0.3"
   }
 }

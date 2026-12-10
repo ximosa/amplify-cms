@@ -5,7 +5,10 @@ import '../styles/global.css';
 import '../styles/components.css';
 import '../styles/editor.css';
 
-const { title = siteConfig.name, description = siteConfig.description } = Astro.props;
+const { title = siteConfig.name, description = siteConfig.description, ogType = 'website' } = Astro.props;
+const pageTitle = `${title} — ${siteConfig.name}`;
+const canonicalUrl = Astro.url.href;
+const currentYear = new Date().getFullYear();
 ---
 <!doctype html>
 <html lang={siteConfig.language}>
@@ -14,7 +17,14 @@ const { title = siteConfig.name, description = siteConfig.description } = Astro.
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="description" content={description} />
 		<meta name="generator" content={Astro.generator} />
-		<title>{title} — {siteConfig.name}</title>
+		<link rel="canonical" href={canonicalUrl} />
+		<meta property="og:site_name" content={siteConfig.name} />
+		<meta property="og:title" content={pageTitle} />
+		<meta property="og:description" content={description} />
+		<meta property="og:type" content={ogType} />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:locale" content="es_ES" />
+		<title>{pageTitle}</title>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -30,7 +40,7 @@ const { title = siteConfig.name, description = siteConfig.description } = Astro.
 		<footer>
 			<a class="brand" href="/"><span class="brand-mark">c.</span><span>{siteConfig.name.toLowerCase()}</span></a>
 			<p>Un espacio para pensar en voz alta.</p>
-			<span>Hecho para leerse sin prisa · © 2026</span>
+			<span>Hecho para leerse sin prisa · © {currentYear}</span>
 		</footer>
 	</body>
 </html>

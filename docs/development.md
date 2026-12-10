@@ -24,7 +24,9 @@ Compila para SSR con `npm run build`; para inspeccionar la salida usa `npm run p
 aws amplifygen3 deploy --logs
 ```
 
-No existe actualmente una suite de pruebas automatizadas ni un script `test`. Si se añade una, ubícala junto a la función o en `tests/` y agrega un script explícito a `package.json`.
+Ejecuta las pruebas unitarias con `npm test` (usa `node --test` y cubre validación, saneamiento HTML, servicio de publicaciones y mapeo de errores). Si añades nuevas pruebas de integración o de extremo a extremo, ubícalas en `tests/` junto a la suite actual.
+
+El workflow de GitHub Actions en `.github/workflows/ci.yml` instala el lockfile, ejecuta `npm test` y compila SSR. La comprobación de codificación también forma parte de la suite.
 
 ## Convenciones
 
