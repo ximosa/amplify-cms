@@ -75,7 +75,7 @@ Este proyecto ya está preparado para Amplify Gen 3:
    npm run build
    ```
 
-3. **Despliega la vista previa** desde la raíz del proyecto:
+3. **Despliega la vista previa** desde la raíz del proyect:
 
    ```powershell
    aws amplifygen3 deploy --logs

@@ -22,3 +22,24 @@ export function sanitizePostContent(content: string | null | undefined): string 
 		},
 	});
 }
+
+export function firstPostImageMarkup(content: string | null | undefined): string {
+	if (!content) return '';
+	const sanitizedImages = sanitizeHtml(content, {
+		allowedTags: ['img'],
+		allowedAttributes: { img: ['src', 'alt', 'title'] },
+		allowedSchemes: ['https', 'data'],
+		allowedSchemesByTag: { img: ['https', 'data'] },
+		transformTags: {
+			img: (_tagName, attributes) => {
+				const src = attributes.src ?? '';
+				const safeSrc = /^https:\/\//i.test(src) || /^data:image\/(?:webp|png|jpeg|gif|avif);base64,/i.test(src);
+				return {
+					tagName: safeSrc ? 'img' : 'span',
+					attribs: safeSrc ? { src, alt: attributes.alt ?? '', title: attributes.title ?? '' } : {},
+				};
+			},
+		},
+	});
+	return sanitizedImages.match(/<img\b[^>]*>/i)?.[0] ?? '';
+}

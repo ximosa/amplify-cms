@@ -17,8 +17,9 @@ export function createPostService(repository: PostsRepository) {
 		},
 		async create(value: unknown) {
 			const input = parsePostInput(value);
-			const post = await repository.create(input);
-			if (input.category_ids?.length) await repository.replaceCategoryIds(String(post.id), input.category_ids);
+			const { category_ids: categoryIds, ...postInput } = input;
+			const post = await repository.create(postInput);
+			if (categoryIds?.length) await repository.replaceCategoryIds(String(post.id), categoryIds);
 			return post;
 		},
 		async update(id: string, value: unknown) {

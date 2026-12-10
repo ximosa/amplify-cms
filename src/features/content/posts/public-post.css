@@ -23,3 +23,7 @@
 	.cover { height: 240px; }
 	.end-note { flex-wrap: wrap; }
 }
+.cover.has-image { display: block; }
+.cover.has-image > div { width: 100%; height: 100%; }
+.cover.has-image::before, .cover.has-image::after { display: none; }
+.cover.has-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
