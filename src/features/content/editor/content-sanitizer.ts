@@ -192,7 +192,14 @@ export function extractPostExcerpt(
 ): string {
   if (!content) return fallback;
   const spaced = content.replace(/<\/(?:p|h[1-6]|li|blockquote|div|br)\b[^>]*>/gi, ' ');
-  const plain = spaced.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const entities: Record<string, string> = {
+    amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ',
+  };
+  const plain = spaced
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/gi, (match, name: string) => entities[name.toLowerCase()] ?? match)
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!plain) return fallback;
   if (plain.length <= maxLength) return plain;
   return `${plain.slice(0, maxLength).trimEnd()}…`;
