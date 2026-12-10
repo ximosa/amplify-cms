@@ -1,0 +1,73 @@
+import { AppError } from '../../../core/errors';
+import type { PostInput, PostStatus, PostUpdate } from './post.types';
+
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const contentLimit = 5 * 1024 * 1024;
+
+function record(value: unknown): Record<string, unknown> {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) {
+		throw new AppError('El cuerpo debe ser un objeto JSON.', 'INVALID_INPUT', 400);
+	}
+	return value as Record<string, unknown>;
+}
+
+function parseStatus(value: unknown): PostStatus {
+	if (value !== 'draft' && value !== 'published') {
+		throw new AppError('El estado debe ser draft o published.', 'INVALID_STATUS', 400);
+	}
+	return value;
+}
+
+function parseCategoryIds(value: unknown): number[] {
+	if (!Array.isArray(value) || value.some(id => !Number.isSafeInteger(id) || Number(id) <= 0)) {
+		throw new AppError('Las categorías deben ser una lista de identificadores válidos.', 'INVALID_CATEGORIES', 400);
+	}
+	return [...new Set(value as number[])];
+}
+
+export function parsePostInput(value: unknown): PostInput {
+	const input = record(value);
+	const title = typeof input.title === 'string' ? input.title.trim() : '';
+	const slug = typeof input.slug === 'string' ? input.slug.trim() : '';
+	const content = input.content === null || input.content === undefined ? null : input.content;
+	if (!title || title.length > 180) throw new AppError('El título es obligatorio y no puede superar 180 caracteres.', 'INVALID_TITLE', 400);
+	if (!slugPattern.test(slug)) throw new AppError('El slug debe usar minúsculas, números y guiones.', 'INVALID_SLUG', 400);
+	if (content !== null && (typeof content !== 'string' || new TextEncoder().encode(content).byteLength > contentLimit)) {
+		throw new AppError('El contenido no puede superar los 5 MB.', 'CONTENT_TOO_LARGE', 400);
+	}
+	return {
+		title,
+		slug,
+		content,
+		status: input.status === undefined ? 'draft' : parseStatus(input.status),
+		...(input.category_ids === undefined ? {} : { category_ids: parseCategoryIds(input.category_ids) }),
+	};
+}
+
+export function parsePostUpdate(value: unknown): PostUpdate {
+	const input = record(value);
+	const update: PostUpdate = {};
+	if ('title' in input) {
+		if (typeof input.title !== 'string' || !input.title.trim() || input.title.trim().length > 180) {
+			throw new AppError('El título es obligatorio y no puede superar 180 caracteres.', 'INVALID_TITLE', 400);
+		}
+		update.title = input.title.trim();
+	}
+	if ('slug' in input) {
+		if (typeof input.slug !== 'string' || !slugPattern.test(input.slug.trim())) {
+			throw new AppError('El slug debe usar minúsculas, números y guiones.', 'INVALID_SLUG', 400);
+		}
+		update.slug = input.slug.trim();
+	}
+	if ('content' in input) {
+		if (input.content !== null && typeof input.content !== 'string') throw new AppError('El contenido debe ser texto.', 'INVALID_CONTENT', 400);
+		if (typeof input.content === 'string' && new TextEncoder().encode(input.content).byteLength > contentLimit) {
+			throw new AppError('El contenido no puede superar los 5 MB.', 'CONTENT_TOO_LARGE', 400);
+		}
+		update.content = input.content;
+	}
+	if ('status' in input) update.status = parseStatus(input.status);
+	if ('category_ids' in input) update.category_ids = parseCategoryIds(input.category_ids);
+	if (!Object.keys(update).length) throw new AppError('No hay campos válidos para actualizar.', 'EMPTY_UPDATE', 400);
+	return update;
+}

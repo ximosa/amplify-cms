@@ -1,0 +1,14 @@
+{
+  "name": "mi-cms",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "Mi CMS",
+      "emailAndPassword": { "enabled": true }
+    }
+  }
+}

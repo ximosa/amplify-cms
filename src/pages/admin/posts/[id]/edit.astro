@@ -1,0 +1,35 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import Notice from '../../../../components/ui/Notice.astro';
+import EditorToolbar from '../../../../features/content/editor/EditorToolbar.astro';
+import '../../../../features/admin/styles/post-editor.css';
+export const prerender = false;
+const { id } = Astro.params;
+---
+<Layout title="Editar artículo">
+  <section class="editor-wrap"><a class="back" href="/admin">← <span>Volver al escritorio</span></a><div class="editor-head"><div><span class="eyebrow">REVISAR Y DAR FORMA</span><h1>Editar artículo<span>.</span></h1></div><span class="private-note">✳ Solo tú puedes editar este artículo</span></div><Notice />
+    <form id="editor-form" class="editor-form" data-id={id} hidden><label for="title">Título</label><input id="title" name="title" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><textarea id="content" name="content" hidden></textarea><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><div class="editor-actions"><button id="delete" type="button" class="delete">Eliminar artículo</button><span class="spacer"></span><a href="/admin">Cancelar</a><button type="submit" class="primary">Guardar cambios <span>↗</span></button></div></form>
+  </section>
+</Layout>
+<script>
+  import { getCurrentSession } from '../../../../features/auth/auth.service';
+  import { browserCategoryService } from '../../../../features/content/categories/compose';
+  import { browserPostService } from '../../../../features/content/posts/compose';
+  import { createRichEditor } from '../../../../features/content/editor/rich-editor';
+  import { errorMessage } from '../../../../core/errors';
+  const form = document.getElementById('editor-form') as HTMLFormElement, notice = document.getElementById('notice')!, category = document.getElementById('category') as HTMLSelectElement;
+  const id = form.dataset.id!;
+  const { data: { session } } = await getCurrentSession(); if (!session) location.href = '/admin';
+  const [postEditor, categories] = await Promise.all([browserPostService().findEditableById(id), browserCategoryService().listReadable()]);
+  if (!postEditor) { notice.textContent = 'No se encontró el artículo o no tienes permiso para editarlo.'; notice.hidden = false; notice.classList.add('error'); }
+  else { const post = postEditor.post; (document.getElementById('title') as HTMLInputElement).value = post.title; (document.getElementById('slug') as HTMLInputElement).value = post.slug; (document.getElementById('content') as HTMLTextAreaElement).value = post.content ?? ''; (document.getElementById('status') as HTMLSelectElement).value = post.status; form.hidden = false;
+    for (const item of categories) { const option = document.createElement('option'); option.value = String(item.id); option.textContent = item.name; if (postEditor.categoryIds.includes(item.id)) option.selected = true; category.append(option); }
+  }
+  const editor = createRichEditor(document.getElementById('content-editor')!, document.getElementById('editor-toolbar')!, (document.getElementById('content') as HTMLTextAreaElement).value);
+  form.addEventListener('submit', async event => { event.preventDefault(); const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!; submit.disabled = true;
+    try { await browserPostService().update(id, { title: (document.getElementById('title') as HTMLInputElement).value.trim(), slug: (document.getElementById('slug') as HTMLInputElement).value.trim(), content: editor.getHTML(), status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published', category_ids: category.value ? [Number(category.value)] : [] }); location.href = '/admin';
+    } catch (e) { notice.textContent = errorMessage(e, 'No se pudo guardar el artículo.'); notice.hidden = false; notice.classList.add('error'); } finally { submit.disabled = false; }
+  });
+  document.getElementById('delete')!.addEventListener('click', async () => { if (!confirm('¿Eliminar este artículo? Esta acción no se puede deshacer.')) return; try { await browserPostService().delete(id); location.href = '/admin'; } catch (e) { notice.textContent = errorMessage(e, 'No se pudo eliminar el artículo.'); notice.hidden = false; notice.classList.add('error'); } });
+</script>
+

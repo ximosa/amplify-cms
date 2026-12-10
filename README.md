@@ -1,46 +1,35 @@
-# Astro Starter Kit: Basics
+# Cuaderno · base para un CMS modular
 
-```sh
-npm create astro@latest -- --template basics
+Proyecto Astro SSR con identidad visual editorial y una primera función de contenido: publicaciones, categorías, autenticación, editor enriquecido y API REST. Esta base conserva esas piezas existentes y separa sus responsabilidades para que el CMS pueda crecer por módulos.
+
+## Empezar
+
+Requisitos: Node.js 22.23.4 o posterior, AWS CLI v2 con `amplifygen3` y Docker Desktop o Finch para el backend local.
+
+```powershell
+npm ci
+aws amplifygen3 local run
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Abre la dirección que muestra el CLI. El panel actual está en `/admin`. `local run` inicia el backend PostgreSQL/Auth/Data API y Astro. Para desarrollo solo de interfaz, ejecuta `npx astro dev --background`; usa `npx astro dev status`, `npx astro dev logs` y `npx astro dev stop` para gestionar ese servidor.
 
-## 🚀 Project Structure
+## Qué incluye hoy
 
-Inside of your Astro project, you'll see the following folders and files:
+- Listado público y detalle de artículos publicados.
+- Panel de acceso y gestión de los artículos propios.
+- Categorías de lectura.
+- Editor visual, con imágenes incorporadas al contenido.
+- API REST de publicaciones en `/api/posts`.
+- Migraciones PostgreSQL con RLS en `migrations/`.
 
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+Roles avanzados, páginas, etiquetas, biblioteca S3, tipos personalizados, temas y extensiones todavía no están implementados. Consulta [docs/architecture.md](docs/architecture.md) y [docs/development.md](docs/development.md) antes de añadirlos.
+
+## Configuración y despliegue
+
+El adaptador Astro para Amplify Gen 3 se configura en `astro.config.mjs`; el backend, Auth y el comando de compilación viven en `amplify.jsonc`. Para desplegar una vista previa con credenciales AWS configuradas:
+
+```powershell
+aws amplifygen3 deploy --logs
 ```
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+El CLI imprime la URL de preview en `Visit:`.

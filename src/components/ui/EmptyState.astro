@@ -1,0 +1,9 @@
+---
+const { title, description, icon = '✳', class: className = '' } = Astro.props;
+---
+<div class:list={['empty', className]}>
+	<span aria-hidden="true">{icon}</span>
+	<h3>{title}</h3>
+	<p>{description}</p>
+	<slot />
+</div>

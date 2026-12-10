@@ -1,0 +1,32 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Notice from '../../../components/ui/Notice.astro';
+import EditorToolbar from '../../../features/content/editor/EditorToolbar.astro';
+import '../../../features/admin/styles/post-editor.css';
+export const prerender = false;
+---
+<Layout title="Nuevo artículo">
+  <section class="editor-wrap"><a class="back" href="/admin">← <span>Volver al escritorio</span></a><div class="editor-head"><div><span class="eyebrow">EL SIGUIENTE CAPÍTULO</span><h1>Nuevo artículo<span>.</span></h1></div><span class="private-note">✳ Solo tú puedes ver tus borradores</span></div><Notice />
+    <form id="editor-form" class="editor-form"><label for="title">Título</label><input id="title" name="title" placeholder="Una idea que merece quedarse" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" placeholder="mi-articulo" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><textarea id="content" name="content" hidden></textarea><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><div class="editor-actions"><a href="/admin">Cancelar</a><button type="submit" class="primary">Guardar artículo <span>↗</span></button></div></form>
+  </section>
+</Layout>
+<script>
+  import { getCurrentSession } from '../../../features/auth/auth.service';
+  import { browserCategoryService } from '../../../features/content/categories/compose';
+  import { browserPostService } from '../../../features/content/posts/compose';
+  import { createRichEditor } from '../../../features/content/editor/rich-editor';
+  import { errorMessage } from '../../../core/errors';
+  const form = document.getElementById('editor-form') as HTMLFormElement, title = document.getElementById('title') as HTMLInputElement, slug = document.getElementById('slug') as HTMLInputElement, notice = document.getElementById('notice')!, category = document.getElementById('category') as HTMLSelectElement;
+  const makeSlug = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  title.addEventListener('input', () => { if (!slug.dataset.touched) slug.value = makeSlug(title.value); }); slug.addEventListener('input', () => { slug.dataset.touched = '1'; });
+  const { data: { session } } = await getCurrentSession(); if (!session) location.href = '/admin';
+  const editor = createRichEditor(document.getElementById('content-editor')!, document.getElementById('editor-toolbar')!);
+  form.addEventListener('submit', () => { (document.getElementById('content') as HTMLTextAreaElement).value = editor.getHTML(); });
+  const categories = await browserCategoryService().listReadable(); for (const item of categories) { const option = document.createElement('option'); option.value = String(item.id); option.textContent = item.name; category.append(option); }
+  form.addEventListener('submit', async event => { event.preventDefault(); const submit = form.querySelector('button')!; submit.disabled = true; notice.hidden = true;
+    try { await browserPostService().create({ title: title.value.trim(), slug: slug.value.trim(), content: (document.getElementById('content') as HTMLTextAreaElement).value, status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published', category_ids: category.value ? [Number(category.value)] : [] });
+      location.href = '/admin';
+    } catch (e) { notice.textContent = errorMessage(e, 'No se pudo guardar el artículo.'); notice.hidden = false; notice.classList.add('error'); } finally { submit.disabled = false; }
+  });
+</script>
+

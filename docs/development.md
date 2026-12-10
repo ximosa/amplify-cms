@@ -1,0 +1,47 @@
+# Desarrollo
+
+## Instalación y comandos
+
+```powershell
+npm ci
+aws amplifygen3 local run
+```
+
+El backend local necesita Docker Desktop en marcha o Finch. `local run` inicia Astro con sus variables de backend y el origen local confiable. Al terminar el trabajo, para el backend con `aws amplifygen3 local stop`.
+
+Para trabajar sin backend, inicia Astro en segundo plano:
+
+```powershell
+npx astro dev --background
+npx astro dev status
+npx astro dev logs
+npx astro dev stop
+```
+
+Compila para SSR con `npm run build`; para inspeccionar la salida usa `npm run preview`. La CLI AWS debe estar autenticada para desplegar:
+
+```powershell
+aws amplifygen3 deploy --logs
+```
+
+No existe actualmente una suite de pruebas automatizadas ni un script `test`. Si se añade una, ubícala junto a la función o en `tests/` y agrega un script explícito a `package.json`.
+
+## Convenciones
+
+- Mantén nombres de rutas Astro que expresen la URL; mueve sus consultas y reglas a `features/`.
+- Nombra acciones de servicio con verbos (`listPublished`, `create`, `update`, `delete`).
+- Valida en la frontera HTTP y también en el servicio de dominio para que las rutas de navegador y servidor compartan reglas.
+- Traduce los errores del proveedor en el adaptador o en `core/errors.ts`; evita respuestas HTTP duplicadas por endpoint.
+- No devuelvas mensajes internos del proveedor a usuarios anónimos.
+- No uses credenciales IAM de servicio en código cliente. La API actúa con el token del usuario y PostgreSQL/RLS decide el acceso.
+- No edites migraciones aplicadas; añade una nueva migración monotónica.
+- Conserva el contenido como texto/HTML sanitizado. Trata siempre el HTML persistido como entrada no confiable al renderizarlo.
+- Prefiere dependencias pequeñas y justificadas; ejecuta `npm ci` para reproducir el lockfile.
+
+## Conectar otra fuente de datos
+
+Implementa la interfaz del repositorio de la función con el nuevo proveedor. Mantén en el servicio las validaciones y reglas. Añade una nueva función de composición para seleccionar el proveedor y sus credenciales en el runtime correcto. Las páginas no deberían cambiar mientras el contrato del repositorio siga siendo suficiente.
+
+## Ampliar API
+
+Añade una ruta Astro bajo `src/pages/api/` que convierta la solicitud HTTP a una entrada validada, invoque un servicio y convierta el resultado a respuesta. Si una operación requiere autenticación, usa el contexto de identidad de la solicitud y mantén la autorización a nivel de repositorio/RLS. Actualiza la documentación de rutas y el esquema/migración cuando cambie la estructura de datos.

@@ -1,23 +1,36 @@
+---
+import { siteConfig } from '../config/site';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import '../styles/components.css';
+import '../styles/editor.css';
+
+const { title = siteConfig.name, description = siteConfig.description } = Astro.props;
+---
 <!doctype html>
-<html lang="en">
+<html lang={siteConfig.language}>
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
 		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
+		<title>{title} — {siteConfig.name}</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
 	</head>
 	<body>
-		<slot />
+		<header class="site-header">
+			<a class="brand" href="/" aria-label={`${siteConfig.name}, inicio`}><span class="brand-mark">c.</span><span>{siteConfig.name.toLowerCase()}</span></a>
+			<nav aria-label="Navegación principal">
+				{siteConfig.navigation.map(item => <a href={item.href}>{item.label}{item.href === '/admin' && <span aria-hidden="true"> ↗</span>}</a>)}
+			</nav>
+		</header>
+		<main><slot /></main>
+		<footer>
+			<a class="brand" href="/"><span class="brand-mark">c.</span><span>{siteConfig.name.toLowerCase()}</span></a>
+			<p>Un espacio para pensar en voz alta.</p>
+			<span>Hecho para leerse sin prisa · © 2026</span>
+		</footer>
 	</body>
 </html>
-
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>

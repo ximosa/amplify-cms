@@ -12,6 +12,12 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.5.0"
+    "@aws-amplifygen3/adapter-astro": "^1.0.1",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "astro": "^7.5.0",
+    "sanitize-html": "^2.18.2"
   }
 }
