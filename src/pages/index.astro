@@ -4,6 +4,7 @@ import EmptyState from '../components/ui/EmptyState.astro';
 import { serverPostService } from '../features/content/posts/compose.server';
 import { formatDate } from '../core/format-date';
 import { extractPostExcerpt, firstPostImageMarkup } from '../features/content/editor/content-sanitizer';
+import { resolveMediaUrlsBatch } from '../features/content/media/media.server';
 import type { Post } from '../features/content/posts/post.types';
 export const prerender = false;
 let posts: Post[] = [];
@@ -20,6 +21,11 @@ const postCards = posts.map((post, index) => ({
   imageMarkup: firstPostImageMarkup(post.content),
   excerpt: extractPostExcerpt(post.content, 145),
 }));
+const resolvedImages = await resolveMediaUrlsBatch(postCards.map(card => card.imageMarkup));
+postCards.forEach((card, index) => { card.imageMarkup = resolvedImages[index] ?? ''; });
+if (!backendError) {
+  Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+}
 const heroRangeLabel = posts.length > 0 ? `01 — ${String(posts.length).padStart(2, '0')}` : '00';
 ---
 <Layout title="Lecturas">

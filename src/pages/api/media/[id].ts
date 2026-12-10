@@ -1,34 +1,36 @@
 import type { APIRoute } from 'astro';
-import { normalizeBackendError } from '../../../core/errors';
+import { AppError, normalizeBackendError } from '../../../core/errors';
 import { apiErrorResponse } from '../../../core/api-response';
-import { getServerBackend } from '../../../services/backend/server';
+import { requiredAuthorizationToken } from '../../../core/auth-token';
+import { getUserBackend } from '../../../services/backend/server';
+import { presignMediaKey } from '../../../features/content/media/media.server';
 
 export const prerender = false;
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function notFound(): Response {
-	return Response.json({ error: { code: 'MEDIA_NOT_FOUND', message: 'No se encontró la imagen.' } }, { status: 404 });
+function mediaNotFound(): AppError {
+	return new AppError('No se encontró la imagen.', 'MEDIA_NOT_FOUND', 404);
 }
 
-export const GET: APIRoute = async ({ params }) => {
+/**
+ * Devuelve una URL prefirmada de lectura para el dueño de la imagen.
+ * RLS de media_assets garantiza que solo el owner puede leer la fila.
+ */
+export const GET: APIRoute = async ({ params, request }) => {
 	try {
 		const id = params.id ?? '';
-		if (!uuidPattern.test(id)) return notFound();
-		const { data, error } = await getServerBackend().from('media_assets')
-			.select('content_type,content_base64').eq('id', id).maybeSingle();
-		if (error) throw normalizeBackendError(error);
-		if (!data) return notFound();
+		if (!uuidPattern.test(id)) throw mediaNotFound();
+		const token = requiredAuthorizationToken(request);
 
-		const binary = atob(data.content_base64);
-		const bytes = new Uint8Array(binary.length);
-		for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-		return new Response(bytes as unknown as BodyInit, {
-			headers: {
-				'Content-Type': data.content_type,
-				'Cache-Control': 'public, max-age=31536000, immutable',
-				'X-Content-Type-Options': 'nosniff',
-			},
-		});
-	} catch (error) { return apiErrorResponse(error); }
+		const { data, error } = await getUserBackend(token).from('media_assets')
+			.select('id,s3_key').eq('id', id).maybeSingle();
+		if (error) throw normalizeBackendError(error);
+		if (!data) throw mediaNotFound();
+
+		const url = await presignMediaKey(data.s3_key);
+		return Response.json({ media: { id: data.id, url } });
+	} catch (error) {
+		return apiErrorResponse(error);
+	}
 };

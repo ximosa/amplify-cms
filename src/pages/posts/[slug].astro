@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import { serverPostService } from '../../features/content/posts/compose.server';
 import { extractPostExcerpt, firstPostImageMarkup, sanitizePostContent } from '../../features/content/editor/content-sanitizer';
+import { resolveMediaUrlsBatch } from '../../features/content/media/media.server';
 import { formatDate } from '../../core/format-date';
 import type { Post } from '../../features/content/posts/post.types';
 import '../../features/content/posts/public-post.css';
@@ -20,16 +21,21 @@ if (backendError) Astro.response.status = 503;
 else if (!post) Astro.response.status = 404;
 const publishedDate = post ? formatDate(post.created_at) : '';
 const safeContent = sanitizePostContent(post?.content);
-const coverImageMarkup = firstPostImageMarkup(post?.content);
+const [resolvedContent] = await resolveMediaUrlsBatch([safeContent]);
+const coverImageMarkup = firstPostImageMarkup(resolvedContent);
+const metaImage = /<img\b[^>]*\bsrc="([^"]+)"/i.exec(coverImageMarkup)?.[1]?.replace(/&amp;/g, '&') ?? '';
 const metaDescription = post ? extractPostExcerpt(post.content, 160) : undefined;
+if (post) {
+  Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+}
 ---
-<Layout title={post?.title ?? 'Artículo'} description={metaDescription} ogType={post ? 'article' : 'website'}>
+<Layout title={post?.title ?? 'Artículo'} description={metaDescription} ogType={post ? 'article' : 'website'} image={metaImage}>
   <article class="post-page">
     <a class="back" href="/">← <span>Volver a lecturas</span></a>
     {post ? <>
       <header><span class="category">{post.post_categories?.[0]?.categories?.[0]?.name ?? 'Ideas'} <i>·</i> {publishedDate}</span><h1>{post.title}</h1><p class="dek">Una lectura del cuaderno, escrita para hacer una pausa y mirar de nuevo.</p></header>
       <div class:list={['cover', coverImageMarkup && 'has-image']}>{coverImageMarkup ? <div set:html={coverImageMarkup}></div> : <><span>CUADERNO<br/>DE IDEAS</span><i>✳</i></>}</div>
-      <div class="post-content" set:html={safeContent}></div>
+      <div class="post-content" set:html={resolvedContent}></div>
       <div class="end-note"><span>✳</span><p>Gracias por leer hasta aquí.</p><a href="/">Descubre más lecturas ↗</a></div>
     </> : backendError ? <EmptyState title="No se pudo cargar el artículo" description="Comprueba la conexión e inténtalo de nuevo." /> : <div class="missing"><span>404 · PÁGINA NO ENCONTRADA</span><h1>Esta historia aún no está aquí.</h1><a href="/">Regresar al cuaderno ↗</a></div>}
   </article>

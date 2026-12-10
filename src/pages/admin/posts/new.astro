@@ -15,6 +15,7 @@ export const prerender = false;
   import { browserCategoryService } from '../../../features/content/categories/compose';
   import { browserPostService } from '../../../features/content/posts/compose';
   import { createRichEditor } from '../../../features/content/editor/rich-editor';
+  import { stableMediaHtml } from '../../../features/content/media/media.service';
   import { errorMessage } from '../../../core/errors';
   async function initialize() {
     const notice = document.getElementById('notice')!;
@@ -37,7 +38,7 @@ export const prerender = false;
           await browserPostService().create({
             title: title.value.trim(),
             slug: slug.value.trim(),
-            content: editor.getHTML(),
+            content: stableMediaHtml(editor.getHTML()),
             status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
             category_ids: category.value ? [Number(category.value)] : [],
           });

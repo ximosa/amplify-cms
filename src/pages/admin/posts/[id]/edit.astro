@@ -17,7 +17,7 @@ const { id } = Astro.params;
   import { browserPostService } from '../../../../features/content/posts/compose';
   import { createRichEditor } from '../../../../features/content/editor/rich-editor';
   import { sanitizeHtmlInBrowser } from '../../../../features/content/editor/browser-sanitizer';
-  import { moveEmbeddedImagesToMedia } from '../../../../features/content/media/media.service';
+  import { moveEmbeddedImagesToMedia, resolveEditorMediaHtml, stableMediaHtml } from '../../../../features/content/media/media.service';
   import { errorMessage } from '../../../../core/errors';
   async function initialize() {
     const notice = document.getElementById('notice')!;
@@ -41,7 +41,11 @@ const { id } = Astro.params;
         category.append(option);
       }
       form.hidden = false;
-      const editor = createRichEditor(document.getElementById('content-editor')!, document.getElementById('editor-toolbar')!, sanitizeHtmlInBrowser(post.content));
+      const editor = createRichEditor(
+        document.getElementById('content-editor')!,
+        document.getElementById('editor-toolbar')!,
+        await resolveEditorMediaHtml(sanitizeHtmlInBrowser(post.content)),
+      );
       form.addEventListener('submit', async event => {
         event.preventDefault();
         const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
@@ -51,7 +55,7 @@ const { id } = Astro.params;
           await browserPostService().update(id, {
             title: (document.getElementById('title') as HTMLInputElement).value.trim(),
             slug: (document.getElementById('slug') as HTMLInputElement).value.trim(),
-            content: await moveEmbeddedImagesToMedia(editor.getHTML()),
+            content: stableMediaHtml(await moveEmbeddedImagesToMedia(editor.getHTML())),
             status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
             category_ids: category.value ? [Number(category.value)] : [],
           });

@@ -5,7 +5,7 @@ import '../styles/global.css';
 import '../styles/components.css';
 import '../styles/editor.css';
 
-const { title = siteConfig.name, description = siteConfig.description, ogType = 'website' } = Astro.props;
+const { title = siteConfig.name, description = siteConfig.description, ogType = 'website', image = '' } = Astro.props;
 const pageTitle = `${title} — ${siteConfig.name}`;
 const canonicalUrl = Astro.url.href;
 const currentYear = new Date().getFullYear();
@@ -24,6 +24,11 @@ const currentYear = new Date().getFullYear();
 		<meta property="og:type" content={ogType} />
 		<meta property="og:url" content={canonicalUrl} />
 		<meta property="og:locale" content="es_ES" />
+		{image && <meta property="og:image" content={image} />}
+		<meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+		<meta name="twitter:title" content={pageTitle} />
+		<meta name="twitter:description" content={description} />
+		{image && <meta name="twitter:image" content={image} />}
 		<title>{pageTitle}</title>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
