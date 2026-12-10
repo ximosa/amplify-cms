@@ -9,6 +9,8 @@ aws amplifygen3 local run
 
 El backend local necesita Docker Desktop en marcha o Finch. `local run` inicia Astro con sus variables de backend y el origen local confiable. Al terminar el trabajo, para el backend con `aws amplifygen3 local stop`.
 
+Las imágenes se guardan en S3: la integración de Amplify inyecta `BUCKET_NAME` y `BUCKET_REGION`. Para trabajar en local necesitas esas variables (por ejemplo con `aws amplifygen3 var download --env preview`) y credenciales AWS con permiso sobre el bucket; no hay claves en el repositorio.
+
 Para trabajar sin backend, inicia Astro en segundo plano:
 
 ```powershell

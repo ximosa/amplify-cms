@@ -60,15 +60,23 @@ export function replaceMediaUrls(html: string, urls: Map<string, string>): strin
 
 /** Resuelve las imágenes de un HTML (páginas públicas renderizadas en servidor). */
 export async function resolveMediaUrls(html: string): Promise<string> {
-	const ids = extractMediaIds(html);
-	if (ids.length === 0) return html;
-	return replaceMediaUrls(html, await presignMediaIds(ids));
+	const [resolved] = await resolveMediaUrlsBatch([html]);
+	return resolved;
 }
 
-/** Resuelve varios HTML con una sola consulta/una sola tanda de prefirmas. */
+/**
+ * Resuelve varios HTML con una sola consulta/una sola tanda de prefirmas.
+ * Si S3 no está configurado, devuelve el HTML intacto: la página pública debe
+ * seguir cargando aunque las imágenes no se puedan prefirmar (p. ej. en local).
+ */
 export async function resolveMediaUrlsBatch(htmls: string[]): Promise<string[]> {
 	const ids = [...new Set(htmls.flatMap(extractMediaIds))];
 	if (ids.length === 0) return htmls;
-	const urls = await presignMediaIds(ids);
-	return htmls.map(html => replaceMediaUrls(html, urls));
+	try {
+		const urls = await presignMediaIds(ids);
+		return htmls.map(html => replaceMediaUrls(html, urls));
+	} catch (error) {
+		console.error('[media] No se pudieron prefirmar las imágenes', error);
+		return htmls;
+	}
 }

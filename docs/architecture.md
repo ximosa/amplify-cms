@@ -64,7 +64,7 @@ No crees de antemano módulos de roles, biblioteca multimedia, temas o extension
 - Los estilos de editor reutilizables están en `styles/editor.css`; los estilos de una pantalla se mantienen junto a la función que los usa.
 - Conserva semántica HTML, etiquetas asociadas a controles, estados accesibles y `:focus-visible`.
 
-Las imágenes se guardan en la tabla PostgreSQL `media_assets` como contenido binario codificado en base64, separado de `posts.content`. La API acepta imágenes WebP, PNG y JPEG de hasta 600 KB tras compresión y entrega el contenido desde `/api/media/<uuid>`. La URL es pública y no contiene credenciales; publicar el artículo hace visible la URL de sus imágenes. Este almacenamiento evita S3, aunque consume el espacio y las copias de seguridad de la base de datos.
+Las imágenes se guardan en Amazon S3 (bucket privado) y la tabla `media_assets` conserva la referencia `s3_key`, el tipo y el tamaño, separada de `posts.content`. El contenido HTML referencia cada imagen como `/api/media/<uuid>`; las páginas públicas sustituyen esa referencia por URLs prefirmadas de corta duración (`GetObjectCommand`, 1 hora) al renderizar en servidor. El endpoint `GET /api/media/<uuid>` devuelve una URL prefirmada solo al dueño del archivo (RLS sobre `media_assets`). La subida exige autenticación, valida firma real del archivo y limita el tamaño a 5 MB.
 
 ## API y errores
 

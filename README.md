@@ -39,17 +39,57 @@ npx astro dev stop
 - Listado público y detalle de artículos publicados.
 - Panel de acceso y gestión de los artículos propios.
 - Categorías de lectura.
-- Editor visual, con imágenes incorporadas al contenido.
+- Editor visual, con imágenes alojadas en Amazon S3.
 - API REST de publicaciones en `/api/posts`.
 - Migraciones PostgreSQL con RLS en `migrations/`.
 
-Roles avanzados, páginas, etiquetas, biblioteca S3, tipos personalizados, temas y extensiones todavía no están implementados. Consulta [docs/architecture.md](docs/architecture.md) y [docs/development.md](docs/development.md) antes de añadirlos.
+Roles avanzados, páginas, etiquetas, tipos personalizados, temas y extensiones todavía no están implementados. Consulta [docs/architecture.md](docs/architecture.md) y [docs/development.md](docs/development.md) antes de añadirlos.
 
 ## Configuración del proyecto
 
 - `astro.config.mjs`: configura Astro en modo `server` (SSR) con el adaptador `@aws-amplifygen3/adapter-astro` para Amplify Gen 3.
 - `amplify.jsonc`: define la configuración de despliegue y backend (nombre de app, comandos de instalación/compilación, directorio de salida y Auth email+password).
 - `migrations/`: migraciones SQL versionadas (esquema y políticas RLS). No edites migraciones ya aplicadas; añade una nueva.
+- `src/services/storage/s3.ts`: cliente S3 y lectura de `BUCKET_NAME`/`BUCKET_REGION` (los inyecta la integración de Amplify Gen 3).
+
+## Almacenamiento de imágenes en S3
+
+Las imágenes del editor viven en un bucket **privado**. La base de datos guarda solo la referencia (`media_assets.s3_key`), y el HTML del artículo usa `/api/media/<uuid>`; al renderizar, el servidor lo sustituye por una URL prefirmada (`GetObjectCommand`, 1 hora).
+
+1. **Crea el bucket** (una vez; nombre sugerido con tu account id):
+
+   ```powershell
+   aws s3 mb s3://amplify-cms-media-<account-id> --region us-east-1
+   aws s3api put-public-access-block `
+     --bucket amplify-cms-media-<account-id> `
+     --public-access-block-configuration "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
+   ```
+
+2. **Conéctalo a Amplify** (inyecta `BUCKET_NAME` y `BUCKET_REGION` y autoriza al rol de la app):
+
+   ```powershell
+   aws amplifygen3 integration connect s3 --name media --id amplify-cms-media-<account-id> --env preview
+   aws amplifygen3 integration connect s3 --name media --id amplify-cms-media-<account-id> --env production
+   ```
+
+3. **Desarrollo local:** descarga las variables del entorno o expórtalas antes de `local run`:
+
+   ```powershell
+   aws amplifygen3 var download --env preview
+   # o bien:
+   $env:BUCKET_NAME="amplify-cms-media-<account-id>"; $env:BUCKET_REGION="us-east-1"
+   ```
+
+   El SDK usa la cadena de credenciales por defecto de AWS (el rol de la app en Amplify o tus credenciales locales), así que no hay claves en el repositorio.
+
+> **Migración destructiva:** `20261210231016_move_media_storage_to_s3.sql` elimina las filas antiguas de `media_assets` porque su contenido Base64 no se puede mover a S3 desde SQL. Si tienes imágenes antiguas que conservar, expórtalas y vuelve a subirlas después de desplegar.
+
+## Rendimiento y SEO
+
+- `astro.config.mjs` activa `prefetch` para los enlaces.
+- El índice y los artículos públicos envían `Cache-Control` con `s-maxage` para aprovechar la caché del CDN.
+- `src/layouts/Layout.astro` genera canonical, Open Graph (con `og:image` cuando hay portada) y Twitter Card.
+- Astro 7 ya no admite `output: 'hybrid'` (se eliminó en Astro 5). El proyecto sigue en `output: 'server'` y usa caché HTTP para las páginas públicas; no hay ISR en el adaptador.
 
 ## Alojar en AWS Amplify (Gen 3)
 
@@ -75,15 +115,23 @@ Este proyecto ya está preparado para Amplify Gen 3:
    npm run build
    ```
 
-3. **Despliega la vista previa** desde la raíz del proyect:
+3. **Conecta el bucket S3** (ver sección anterior) y **despliega la vista previa** desde la raíz del proyecto:
 
    ```powershell
-   aws amplifygen3 deploy --logs
+   aws amplifygen3 deploy --env preview --logs
    ```
 
-   El CLI mostrará la URL de la vista previa en una línea con `Visit:`.
+   El CLI mostrará la URL de la vista previa en una línea con `Visit:`. El despliegue aplica las migraciones pendientes del backend.
 
-4. **Para actualizar**, vuelve a ejecutar el mismo comando después de hacer cambios y subirlos.
+4. **Verifica migraciones y funcionamiento:**
+
+   ```powershell
+   aws amplifygen3 migration list --env preview
+   ```
+
+   Comprueba en la app que la subida de imágenes devuelve una URL, que los artículos públicos cargan sin error 500 y que las imágenes se ven (URL prefirmada de S3).
+
+5. **Para actualizar**, vuelve a ejecutar el mismo comando después de hacer cambios y subirlos.
 
 ### Opción B: Conectar el repositorio de GitHub a AWS Amplify Hosting
 
@@ -112,8 +160,8 @@ Este proyecto ya está preparado para Amplify Gen 3:
 ### Notas importantes
 
 - **Backend/Auth/Data**: la configuración de Auth está en `amplify.jsonc` (`emailAndPassword` habilitado). El backend local y el despliegue usan la CLI `amplifygen3`.
-- **Variables de entorno**: en local, `aws amplifygen3 local run` inyecta `AMPLIFY_BACKEND_URL` y `AMPLIFY_BACKEND_PUBLISHABLE_KEY` (ver `astro.config.mjs`). No incluyas secretos en el repositorio; `.env*` y `.secrets/` están ignorados por Git.
-- **Migraciones**: las migraciones SQL están en `migrations/`. Aplícalas/gestiónalas según el flujo de tu entorno Amplify Gen 3 antes de usar el panel en un entorno nuevo.
+- **Variables de entorno**: en local, `aws amplifygen3 local run` inyecta `AMPLIFY_BACKEND_URL` y `AMPLIFY_BACKEND_PUBLISHABLE_KEY` (ver `astro.config.mjs`). La integración S3 añade `BUCKET_NAME` y `BUCKET_REGION`. No incluyas secretos en el repositorio; `.env*` y `.secrets/` están ignorados por Git.
+- **Migraciones**: las migraciones SQL están en `migrations/`. `aws amplifygen3 deploy` aplica las pendientes; también puedes consultarlas con `aws amplifygen3 migration list --env preview`. La primera migración de S3 elimina las imágenes Base64 antiguas (ver aviso arriba).
 - **SSR**: el proyecto usa salida `server`; requiere el adaptador de Amplify configurado (ya incluido).
 
 ## Comandos útiles
