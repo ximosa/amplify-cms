@@ -4,6 +4,7 @@ import { apiErrorResponse } from '../../../core/api-response';
 import { requiredAuthorizationToken } from '../../../core/auth-token';
 import { getUserBackend } from '../../../services/backend/server';
 import { presignMediaKey } from '../../../features/content/media/media.server';
+import { normalizeStorageError } from '../../../services/storage/s3';
 
 export const prerender = false;
 
@@ -28,7 +29,9 @@ export const GET: APIRoute = async ({ params, request }) => {
 		if (error) throw normalizeBackendError(error);
 		if (!data) throw mediaNotFound();
 
-		const url = await presignMediaKey(data.s3_key);
+		const url = await presignMediaKey(data.s3_key).catch(error => {
+			throw normalizeStorageError(error);
+		});
 		return Response.json({ media: { id: data.id, url } });
 	} catch (error) {
 		return apiErrorResponse(error);

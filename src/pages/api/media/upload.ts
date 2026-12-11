@@ -4,7 +4,7 @@ import { AppError, normalizeBackendError } from '../../../core/errors';
 import { apiErrorResponse } from '../../../core/api-response';
 import { requiredAuthorizationToken } from '../../../core/auth-token';
 import { getUserBackend } from '../../../services/backend/server';
-import { getBucketName, getS3Client } from '../../../services/storage/s3';
+import { getBucketName, getS3Client, normalizeStorageError } from '../../../services/storage/s3';
 import { presignMediaKey } from '../../../features/content/media/media.server';
 
 export const prerender = false;
@@ -72,14 +72,19 @@ export const POST: APIRoute = async ({ request }) => {
 		const key = `uploads/${crypto.randomUUID()}.${EXTENSIONS[contentType]}`;
 		const bucket = getBucketName();
 
-		await getS3Client().send(new PutObjectCommand({
-			Bucket: bucket,
-			Key: key,
-			Body: bytes,
-			ContentType: contentType,
-			ContentLength: bytes.byteLength,
-			CacheControl: 'private, max-age=31536000, immutable',
-		}));
+		try {
+			await getS3Client().send(new PutObjectCommand({
+				Bucket: bucket,
+				Key: key,
+				Body: bytes,
+				ContentType: contentType,
+				ContentLength: bytes.byteLength,
+				CacheControl: 'private, max-age=31536000, immutable',
+			}));
+		} catch (error) {
+			console.error('[media] Falló la subida a S3', error);
+			throw normalizeStorageError(error);
+		}
 
 		const { data, error } = await getUserBackend(token).from('media_assets')
 			.insert({

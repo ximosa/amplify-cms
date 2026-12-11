@@ -72,13 +72,30 @@ Las imágenes del editor viven en un bucket **privado**. La base de datos guarda
    aws amplifygen3 integration connect s3 --name media --id amplify-cms-media-<account-id> --env production
    ```
 
-3. **Desarrollo local:** descarga las variables del entorno o expórtalas antes de `local run`:
+3. **Desarrollo local:** puedes usar AWS (con tus credenciales y `BUCKET_NAME`/`BUCKET_REGION`) o un S3 compatible como LocalStack, sin tocar el código de producción:
 
    ```powershell
+   # Opción AWS: variables del entorno conectado
    aws amplifygen3 var download --env preview
-   # o bien:
-   $env:BUCKET_NAME="amplify-cms-media-<account-id>"; $env:BUCKET_REGION="us-east-1"
+
+   # Opción local: S3 compatible en Docker
+   docker run -d --name mi-cms-s3 -p 4566:4566 -e SERVICES=s3 localstack/localstack:3.8
+   $env:AWS_ACCESS_KEY_ID='test'; $env:AWS_SECRET_ACCESS_KEY='test'
+   aws --endpoint-url http://localhost:4566 s3 mb s3://amplify-cms-media-local
    ```
+
+   Crea un `.env` (ignorado por Git) con:
+
+   ```dotenv
+   BUCKET_NAME=amplify-cms-media-local
+   BUCKET_REGION=us-east-1
+   S3_ENDPOINT=http://localhost:4566
+   S3_FORCE_PATH_STYLE=true
+   S3_ACCESS_KEY_ID=test
+   S3_SECRET_ACCESS_KEY=test
+   ```
+
+   `astro.config.mjs` carga `.env` en `process.env` al arrancar; si el servidor ya estaba en marcha, reinícialo con `aws amplifygen3 local run`. En Amplify, `S3_ENDPOINT` y las claves `S3_*` no se usan: el SDK toma el rol de la app y las variables inyectadas por la integración.
 
    El SDK usa la cadena de credenciales por defecto de AWS (el rol de la app en Amplify o tus credenciales locales), así que no hay claves en el repositorio.
 

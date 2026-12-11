@@ -9,7 +9,28 @@ aws amplifygen3 local run
 
 El backend local necesita Docker Desktop en marcha o Finch. `local run` inicia Astro con sus variables de backend y el origen local confiable. Al terminar el trabajo, para el backend con `aws amplifygen3 local stop`.
 
-Las imágenes se guardan en S3: la integración de Amplify inyecta `BUCKET_NAME` y `BUCKET_REGION`. Para trabajar en local necesitas esas variables (por ejemplo con `aws amplifygen3 var download --env preview`) y credenciales AWS con permiso sobre el bucket; no hay claves en el repositorio.
+Las imágenes se guardan en S3: la integración de Amplify inyecta `BUCKET_NAME` y `BUCKET_REGION`. En la nube el SDK usa el rol de la app; no hay claves en el repositorio.
+
+Para desarrollo local sin AWS puedes usar un S3 compatible (LocalStack) y un `.env` (ignorado por Git). `astro.config.mjs` copia esas variables a `process.env` al arrancar; si el servidor ya estaba en marcha, reinicia `aws amplifygen3 local run` para que las lea.
+
+```powershell
+docker run -d --name mi-cms-s3 -p 4566:4566 -e SERVICES=s3 localstack/localstack:3.8
+$env:AWS_ACCESS_KEY_ID='test'; $env:AWS_SECRET_ACCESS_KEY='test'
+aws --endpoint-url http://localhost:4566 s3 mb s3://amplify-cms-media-local
+```
+
+Contenido de `.env`:
+
+```dotenv
+BUCKET_NAME=amplify-cms-media-local
+BUCKET_REGION=us-east-1
+S3_ENDPOINT=http://localhost:4566
+S3_FORCE_PATH_STYLE=true
+S3_ACCESS_KEY_ID=test
+S3_SECRET_ACCESS_KEY=test
+```
+
+`S3_ENDPOINT` y las claves `S3_*` solo se usan en local; en Amplify el cliente usa el rol de la app. Si falta `BUCKET_NAME`, la API responde 503 con un mensaje que indica cómo configurarlo (antes devolvía un 500 genérico).
 
 Para trabajar sin backend, inicia Astro en segundo plano:
 

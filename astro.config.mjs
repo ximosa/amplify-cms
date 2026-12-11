@@ -1,6 +1,15 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { loadEnv } from 'vite';
 import amplify from '@aws-amplifygen3/adapter-astro';
+
+// El código de servidor lee process.env (variables inyectadas en tiempo de
+// ejecución por Amplify). Vite solo carga .env en import.meta.env, así que las
+// copiamos sin pisar las que ya existan (por ejemplo las de `local run`).
+const fileEnv = loadEnv(process.env.NODE_ENV === 'production' ? 'production' : 'development', process.cwd(), '');
+for (const [key, value] of Object.entries(fileEnv)) {
+	if (process.env[key] === undefined) process.env[key] = value;
+}
 
 // https://astro.build/config
 export default defineConfig({

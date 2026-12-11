@@ -4,6 +4,7 @@ import { apiErrorResponse } from '../../../core/api-response';
 import { requiredAuthorizationToken } from '../../../core/auth-token';
 import { getUserBackend } from '../../../services/backend/server';
 import { MEDIA_URL_TTL_SECONDS, presignMediaKey } from '../../../features/content/media/media.server';
+import { normalizeStorageError } from '../../../services/storage/s3';
 
 export const prerender = false;
 
@@ -40,7 +41,9 @@ export const POST: APIRoute = async ({ request }) => {
 
 		const urls: Record<string, string> = {};
 		await Promise.all((data ?? []).map(async (row: { id: string; s3_key: string }) => {
-			urls[row.id] = await presignMediaKey(row.s3_key, MEDIA_URL_TTL_SECONDS);
+			urls[row.id] = await presignMediaKey(row.s3_key, MEDIA_URL_TTL_SECONDS).catch(error => {
+				throw normalizeStorageError(error);
+			});
 		}));
 		return Response.json({ urls });
 	} catch (error) {
