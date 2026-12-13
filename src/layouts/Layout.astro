@@ -35,33 +35,65 @@ const currentYear = new Date().getFullYear();
 		<header class="site-header">
 			<a class="brand" href="/" aria-label={`${siteConfig.name}, inicio`}><span class="brand-mark">c.</span><span>{siteConfig.name.toLowerCase()}</span></a>
 			<nav aria-label="Navegación principal">
-				{siteConfig.navigation.map(item => <a href={item.href}>{item.label}{item.href === '/admin' && <span aria-hidden="true"> ↗</span>}</a>)}
+				{siteConfig.navigation.map(item => <a href={item.href}>{item.label}</a>)}
 			</nav>
 		</header>
 		<script>
-			// Menú del Header gestionado desde Apariencia → Menús del panel.
-			// Si el menú tiene elementos, sustituyen a los enlaces básicos
-			// renderizados en servidor (siteConfig.navigation); si está vacío
-			// o falla la petición, se conserva ese respaldo.
+			import { getCurrentSession } from '../features/auth/auth.service';
+
+			// Menú del Header: «Lecturas» siempre primero, después los elementos
+			// de /api/navigation (Apariencia → Menús) y «Escritorio» al final solo
+			// si hay sesión iniciada. El respaldo SSR es siteConfig.navigation
+			// (solo «Lecturas») si algo falla.
 			const primaryNav = document.querySelector<HTMLElement>('.site-header nav');
 			if (primaryNav) {
 				const isSafeHref = (href: string) =>
 					(href.startsWith('/') && !href.startsWith('//')) || /^https?:\/\//i.test(href);
-				fetch('/api/navigation').then(response => response.ok ? response.json() : null).then(result => {
-					if (!Array.isArray(result?.items) || result.items.length === 0) return;
+				try {
+					const result = await fetch('/api/navigation')
+						.then(response => response.ok ? response.json() : null)
+						.catch(() => null);
 					const links: HTMLAnchorElement[] = [];
-					for (const item of result.items) {
-						if (typeof item?.label !== 'string' || !item.label.trim()) continue;
-						if (typeof item?.href !== 'string' || !isSafeHref(item.href)) continue;
-						const link = document.createElement('a');
-						link.href = item.href;
-						link.textContent = item.label;
-						if (item.openNewTab === true) { link.target = '_blank'; link.rel = 'noopener'; }
-						links.push(link);
+					if (Array.isArray(result?.items)) {
+						for (const item of result.items) {
+							if (typeof item?.label !== 'string' || !item.label.trim()) continue;
+							if (typeof item?.href !== 'string' || !isSafeHref(item.href)) continue;
+							const link = document.createElement('a');
+							link.href = item.href;
+							link.textContent = item.label;
+							if (item.openNewTab === true) { link.target = '_blank'; link.rel = 'noopener'; }
+							links.push(link);
+						}
 					}
-					if (links.length === 0) return;
-					primaryNav.replaceChildren(...links);
-				}).catch(() => undefined);
+
+					const lecturas = document.createElement('a');
+					lecturas.href = '/';
+					lecturas.textContent = 'Lecturas';
+					const allLinks: HTMLAnchorElement[] = [lecturas, ...links];
+
+					let isLoggedIn = false;
+					try {
+						const { data } = await getCurrentSession();
+						isLoggedIn = Boolean(data?.session);
+					} catch {
+						isLoggedIn = false;
+					}
+
+					if (isLoggedIn) {
+						const admin = document.createElement('a');
+						admin.href = '/admin';
+						admin.textContent = 'Escritorio';
+						const arrow = document.createElement('span');
+						arrow.setAttribute('aria-hidden', 'true');
+						arrow.textContent = ' ↗';
+						admin.append(arrow);
+						allLinks.push(admin);
+					}
+
+					primaryNav.replaceChildren(...allLinks);
+				} catch {
+					// Se conserva el respaldo SSR (solo «Lecturas»).
+				}
 			}
 		</script>
 		<main class="min-h-[70vh]"><slot /></main>

@@ -4,6 +4,5 @@ export const siteConfig = {
 	language: 'es',
 	navigation: [
 		{ label: 'Lecturas', href: '/' },
-		{ label: 'Escritorio', href: '/admin' },
 	],
 } as const;
