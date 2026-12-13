@@ -101,6 +101,53 @@ Las imágenes del editor viven en un bucket **privado**. La base de datos guarda
 
 > **Migración destructiva:** `20261210231016_move_media_storage_to_s3.sql` elimina las filas antiguas de `media_assets` porque su contenido Base64 no se puede mover a S3 desde SQL. Si tienes imágenes antiguas que conservar, expórtalas y vuelve a subirlas después de desplegar.
 
+## Formulario de contacto (SES)
+
+La página pública **`/contacto`** muestra un formulario (nombre, email, asunto y mensaje) que envía un correo con **Amazon SES** a la dirección de destino configurada en el endpoint (`CONTACT_RECIPIENT` en `src/pages/api/contact.ts`). **No se guarda nada en base de datos**: la única salida del mensaje es el email, con `Reply-To` apuntando al correo del visitante para poder responderle desde el buzón. El endpoint es público (`POST /api/contact`), valida los campos (nombre ≤120, email con formato válido, asunto ≤160, mensaje de 10 a 3000 caracteres) e incluye un honeypot anti-spam (campo oculto `website`).
+
+### Configuración en AWS (una sola vez)
+
+1. **Verifica una identidad en SES** (en `us-east-1`): un dominio o una dirección de correo. Esta dirección será el remitente (`CONTACT_FROM_EMAIL`). Mientras la cuenta esté en el *sandbox* de SES, solo se puede enviar a destinatarios verificados (verifica también la dirección de destino, o solicita el paso a producción desde la consola de SES para poder enviar a cualquier destinatario).
+2. **Da permiso de envío al rol de ejecución de la app** (Amplify → rol de servicio del compute), por ejemplo con una política inline:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": "ses:SendEmail",
+         "Resource": "*"
+       }
+     ]
+   }
+   ```
+
+   No hacen falta `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` en las variables: el SDK (`@aws-sdk/client-ses`) usa la cadena de credenciales por defecto del runtime. La clave de API publishable del backend no sirve para SES.
+3. **Variables de entorno** (Amplify Gen 3 → `amplify-cms` → Variables de entorno, o por CLI):
+
+   ```powershell
+   aws amplifygen3 var set CONTACT_FROM_EMAIL noreply@tudominio.com --app amplify-cms --env production --region us-east-1
+   aws amplifygen3 var set AWS_SES_REGION us-east-1 --app amplify-cms --env production --region us-east-1
+   ```
+
+   | Variable | Obligatoria | Efecto |
+   |---|---|---|
+   | `CONTACT_FROM_EMAIL` | Sí | Remitente verificado en SES. Sin ella, el endpoint responde `503 MAIL_NOT_CONFIGURED`. |
+   | `AWS_SES_REGION` | No (defecto `us-east-1`) | Región del cliente SES. |
+
+4. **Enlace en el menú del sitio** (opcional): en el panel, Apariencia → Menús → Enlaces personalizados con URL `/contacto` y texto `Contacto`, manteniendo marcada la ubicación «Menú del Header» y guardando. El menú público antepone siempre «Lecturas» y solo muestra «Escritorio» con sesión iniciada.
+
+### Desarrollo local
+
+- Añade a tu `.env` (ignorado por Git) `CONTACT_FROM_EMAIL=tu-direccion-verificada@ejemplo.com` y credenciales AWS con permiso `ses:SendEmail` (o asume el rol adecuado), y reinicia el servidor de desarrollo: `astro.config.mjs` carga `.env` en `process.env`.
+- Sin `CONTACT_FROM_EMAIL`, `POST /api/contact` devuelve `503` con código `MAIL_NOT_CONFIGURED` (comportamiento esperado); el resto de validaciones y el honeypot funcionan igual.
+- Si el envío falla en SES (identidad no verificada, sandbox, permisos), el endpoint responde error y el detalle queda en los logs del servidor (`astro dev logs` en local; Runtime Logs de Amplify en producción).
+
+### Nota: piezas heredadas sin uso
+
+La tabla `public.contact_messages`, la bandeja `/admin/messages` y el `PATCH /api/contact/[id]` se crearon cuando los mensajes se guardaban en BD; desde que el formulario solo envía email, ya no se escriben filas nuevas. Se conservan en el repo por si se quiere recuperar el archivo en BD; para eliminarlos habría que borrar la página admin, el endpoint PATCH, el enlace del sidebar y crear una migración `DROP TABLE` (y retirar el segmento «Mensajes» del menú de administración).
+
 ## Rendimiento y SEO
 
 - `astro.config.mjs` activa `prefetch` para los enlaces.
