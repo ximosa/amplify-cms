@@ -1,56 +1,362 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import Notice from '../../components/ui/Notice.astro';
-import '../../features/admin/styles/dashboard.css';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
 export const prerender = false;
 ---
-<Layout title="Tipos de contenido">
-  <section class="admin-wrap"><div class="admin-top"><div><a href="/admin" class="edit-link">← Escritorio</a><span class="eyebrow">ESTRUCTURA DEL CMS</span><h1>Tipos de contenido<span>.</span></h1><p>Administra tipos y sus campos personalizados.</p></div></div><Notice />
-    <div class="dash-heading"><h2>Tipos existentes</h2></div><div id="types-list" class="posts-list"></div>
-    <section class="manager-panel"><h2>Crear un tipo</h2><form id="type-form" class="manager-form"><label>Nombre<input name="name" required maxlength="80" placeholder="Por ejemplo, Eventos" /></label><label>Slug<input name="slug" required pattern="[a-z0-9-]+" placeholder="eventos" /></label><label>Descripción<input name="description" maxlength="240" /></label><button class="primary" type="submit">Crear tipo</button></form></section>
-  </section>
-</Layout>
+<AdminLayout title="Tipos de contenido">
+	<div class="mx-auto max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
+		<div class="mb-5">
+			<h1 class="text-[23px] font-normal leading-tight text-wp-text">Tipos de contenido</h1>
+			<p class="mt-1 max-w-2xl text-[13px] leading-6 text-wp-muted">
+				Administra los tipos del CMS y define los campos personalizados de cada uno. Los tipos del sistema no se pueden eliminar.
+			</p>
+		</div>
+
+		<div id="notice" class="wp-notice mb-4" role="status" aria-live="polite" hidden></div>
+
+		<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+			<section class="wp-card" aria-labelledby="types-heading">
+				<div class="flex flex-wrap items-center gap-2 border-b border-wp-border px-3 py-2.5">
+					<h2 id="types-heading" class="text-[15px] font-semibold text-wp-text">Tipos existentes</h2>
+					<span id="types-count" class="ml-auto text-[12px] text-wp-muted" aria-live="polite">Cargando…</span>
+				</div>
+				<div id="types-list" class="divide-y divide-[#f0f0f1]">
+					<p class="wp-empty">Cargando tipos de contenido…</p>
+				</div>
+			</section>
+
+			<section class="wp-card p-4" aria-labelledby="type-form-heading">
+				<h2 id="type-form-heading" class="text-[15px] font-semibold text-wp-text">Crear un tipo</h2>
+				<form id="type-form" class="mt-3 space-y-3">
+					<div>
+						<label class="wp-label" for="type-name">Nombre</label>
+						<input id="type-name" name="name" class="wp-input" required maxlength="80" placeholder="Por ejemplo, Eventos" />
+					</div>
+					<div>
+						<label class="wp-label" for="type-slug">Slug</label>
+						<input id="type-slug" name="slug" class="wp-input" required pattern="[a-z0-9-]+" placeholder="eventos" />
+						<p class="mt-1 text-[11px] text-wp-muted">Solo minúsculas, números y guiones.</p>
+					</div>
+					<div>
+						<label class="wp-label" for="type-description">Descripción</label>
+						<input id="type-description" name="description" class="wp-input" maxlength="240" placeholder="Para qué sirve este tipo" />
+					</div>
+					<button class="wp-btn-primary w-full" type="submit">Crear tipo</button>
+				</form>
+			</section>
+		</div>
+	</div>
+</AdminLayout>
+
 <script>
-  import { getCurrentSession } from '../../features/auth/auth.service';
-  import { browserContentTypeService } from '../../features/content/types/compose';
-  import { errorMessage } from '../../core/errors';
-  const notice = document.getElementById('notice')!;
-  const say = (text: string, error = false) => { notice.textContent = text; notice.hidden = false; notice.classList.toggle('error', error); };
-  const service = browserContentTypeService();
-  async function render() {
-    const target = document.getElementById('types-list')!; target.replaceChildren();
-    const types = await service.listContentTypes();
-    for (const type of types) {
-      const row = document.createElement('article'); row.className = 'post-row';
-      const info = document.createElement('div'); info.className = 'post-info';
-      const title = document.createElement('h3'); title.textContent = type.name;
-      const slug = document.createElement('span'); slug.textContent = `/${type.slug} · ${type.is_system ? 'del sistema' : 'personalizado'}`;
-      info.append(title, slug); if (type.description) { const desc = document.createElement('p'); desc.textContent = type.description; info.append(desc); }
-      row.append(info);
-      const fieldsButton = document.createElement('button'); fieldsButton.type = 'button'; fieldsButton.className = 'text-button'; fieldsButton.textContent = 'Campos';
-      fieldsButton.addEventListener('click', async () => { const panel = document.getElementById(`fields-${type.id}`)!; panel.hidden = !panel.hidden; if (!panel.hidden) await renderFields(type.id, panel); }); row.append(fieldsButton);
-      if (!type.is_system && type.slug !== 'pages') { const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'text-button'; remove.textContent = 'Eliminar'; remove.addEventListener('click', async () => { if (!confirm(`¿Eliminar el tipo «${type.name}»?`)) return; try { await service.deleteContentType(type.id); await render(); say('Tipo eliminado.'); } catch (error) { say(errorMessage(error, 'No se pudo eliminar.'), true); } }); row.append(remove); }
-      const fieldPanel = document.createElement('div'); fieldPanel.id = `fields-${type.id}`; fieldPanel.className = 'type-fields'; fieldPanel.hidden = true;
-      target.append(row, fieldPanel);
-    }
-  }
-  async function renderFields(typeId: number, panel: HTMLElement) {
-    panel.replaceChildren();
-    try {
-      const fields = await service.listFields(typeId);
-      const list = document.createElement('div'); list.className = 'field-list';
-      for (const field of fields) { const item = document.createElement('div'); item.className = 'field-item'; item.textContent = `${field.name} · ${field.field_type}${field.required ? ' · obligatorio' : ''}`; const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'text-button'; remove.textContent = 'Quitar'; remove.addEventListener('click', async () => { try { await service.deleteField(field.id); await renderFields(typeId, panel); } catch (error) { say(errorMessage(error, 'No se pudo eliminar el campo.'), true); } }); item.append(remove); list.append(item); }
-      if (!fields.length) list.textContent = 'Este tipo todavía no tiene campos.';
-      const form = document.createElement('form'); form.className = 'manager-form field-form'; form.innerHTML = '<label>Nombre<input name="name" required></label><label>Slug<input name="slug" required pattern="[a-z0-9-]+"></label><label>Tipo<select name="field_type"><option value="text">Texto</option><option value="textarea">Área de texto</option><option value="rich_text">Texto enriquecido</option><option value="image">Imagen</option><option value="date">Fecha</option><option value="boolean">Sí / no</option><option value="number">Número</option><option value="select">Selección</option></select></label><label class="check-label"><input name="required" type="checkbox"> Obligatorio</label><button class="primary" type="submit">Añadir campo</button>';
-      form.addEventListener('submit', async event => { event.preventDefault(); const values = new FormData(form); try { await service.createField({ content_type_id: typeId, name: String(values.get('name')).trim(), slug: String(values.get('slug')).trim(), field_type: String(values.get('field_type')) as any, required: values.has('required') }); await renderFields(typeId, panel); say('Campo añadido.'); } catch (error) { say(errorMessage(error, 'No se pudo añadir el campo.'), true); } });
-      panel.append(list, form);
-    } catch (error) { panel.textContent = errorMessage(error, 'No se pudieron cargar los campos.'); }
-  }
-  try { const { data } = await getCurrentSession(); if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin%2Fcontent-types'); else await render(); }
-  catch (error) { say(errorMessage(error, 'No se pudieron cargar los tipos.'), true); }
-  document.getElementById('type-form')!.addEventListener('submit', async event => {
-    event.preventDefault(); const form = event.currentTarget as HTMLFormElement; const values = new FormData(form);
-    try { await service.createContentType({ name: String(values.get('name')).trim(), slug: String(values.get('slug')).trim(), description: String(values.get('description')).trim() || null }); form.reset(); await render(); say('Tipo creado.'); }
-    catch (error) { say(errorMessage(error, 'No se pudo crear el tipo.'), true); }
-  });
+	import { getCurrentSession } from '../../features/auth/auth.service';
+	import { browserContentTypeService } from '../../features/content/types/compose';
+	import { errorMessage } from '../../core/errors';
+	import { adminNotice, adminSlugify } from '../../features/admin/ui';
+	import type { ContentFieldType, ContentType } from '../../features/content/types/content-type.types';
+
+	const notice = adminNotice();
+	const service = browserContentTypeService();
+	const list = document.getElementById('types-list') as HTMLElement;
+	const count = document.getElementById('types-count') as HTMLElement;
+	const form = document.getElementById('type-form') as HTMLFormElement;
+	const nameInput = document.getElementById('type-name') as HTMLInputElement;
+	const slugInput = document.getElementById('type-slug') as HTMLInputElement;
+
+	const fieldTypes: Array<{ value: ContentFieldType; label: string }> = [
+		{ value: 'text', label: 'Texto' },
+		{ value: 'textarea', label: 'Área de texto' },
+		{ value: 'rich_text', label: 'Texto enriquecido' },
+		{ value: 'image', label: 'Imagen' },
+		{ value: 'date', label: 'Fecha' },
+		{ value: 'boolean', label: 'Sí / no' },
+		{ value: 'number', label: 'Número' },
+		{ value: 'select', label: 'Selección' },
+	];
+
+	let types: ContentType[] = [];
+
+	function textInput(name: string, label: string, placeholder = '', required = true): HTMLLabelElement {
+		const wrapper = document.createElement('label');
+		wrapper.className = 'block';
+		const labelText = document.createElement('span');
+		labelText.className = 'wp-label';
+		labelText.textContent = label;
+		const input = document.createElement('input');
+		input.name = name;
+		input.className = 'wp-input';
+		input.placeholder = placeholder;
+		input.required = required;
+		input.maxLength = 80;
+		wrapper.append(labelText, input);
+		return wrapper;
+	}
+
+	function renderFieldsPanel(type: ContentType): HTMLElement {
+		const panel = document.createElement('div');
+		panel.className = 'hidden bg-[#f6f7f7] px-4 py-3';
+		panel.dataset.fieldsPanel = String(type.id);
+		return panel;
+	}
+
+	function render(): void {
+		list.replaceChildren();
+		count.textContent = types.length === 0
+			? 'Sin tipos'
+			: `${types.length} ${types.length === 1 ? 'tipo' : 'tipos'}`;
+
+		if (types.length === 0) {
+			const empty = document.createElement('p');
+			empty.className = 'wp-empty';
+			empty.textContent = 'Todavía no hay tipos de contenido configurados.';
+			list.append(empty);
+			return;
+		}
+
+		for (const type of types) {
+			const article = document.createElement('article');
+			article.className = 'px-4 py-3';
+
+			const header = document.createElement('div');
+			header.className = 'flex flex-wrap items-start justify-between gap-2';
+
+			const info = document.createElement('div');
+			info.className = 'min-w-0';
+			const heading = document.createElement('h3');
+			heading.className = 'flex flex-wrap items-center gap-2 text-[14px] font-semibold text-wp-text';
+			heading.textContent = type.name;
+			if (type.is_system) {
+				const badge = document.createElement('span');
+				badge.className = 'rounded bg-[#f0f0f1] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-wp-muted';
+				badge.textContent = 'Sistema';
+				heading.append(badge);
+			}
+			const slug = document.createElement('p');
+			slug.className = 'mt-0.5 text-[11px] text-wp-muted';
+			slug.textContent = `/${type.slug}`;
+			info.append(heading, slug);
+			if (type.description) {
+				const description = document.createElement('p');
+				description.className = 'mt-1 text-[12px] leading-5 text-wp-muted';
+				description.textContent = type.description;
+				info.append(description);
+			}
+			header.append(info);
+
+			const actions = document.createElement('div');
+			actions.className = 'flex items-center gap-3 whitespace-nowrap';
+
+			const fieldsButton = document.createElement('button');
+			fieldsButton.type = 'button';
+			fieldsButton.className = 'wp-btn-link';
+			fieldsButton.textContent = 'Campos';
+			fieldsButton.setAttribute('aria-expanded', 'false');
+			fieldsButton.addEventListener('click', async () => {
+				const panel = article.querySelector<HTMLElement>('[data-fields-panel]');
+				if (!panel) return;
+				const willOpen = panel.classList.contains('hidden');
+				panel.classList.toggle('hidden', !willOpen);
+				fieldsButton.setAttribute('aria-expanded', String(willOpen));
+				fieldsButton.textContent = willOpen ? 'Ocultar campos' : 'Campos';
+				if (willOpen) await renderFields(type.id, panel);
+			});
+			actions.append(fieldsButton);
+
+			if (!type.is_system && type.slug !== 'pages') {
+				const remove = document.createElement('button');
+				remove.type = 'button';
+				remove.className = 'wp-btn-link-danger';
+				remove.textContent = 'Eliminar';
+				remove.addEventListener('click', async () => {
+					if (!confirm(`¿Eliminar el tipo «${type.name}»? Debe estar vacío para poder borrarse.`)) return;
+					remove.disabled = true;
+					try {
+						await service.deleteContentType(type.id);
+						types = types.filter(item => item.id !== type.id);
+						render();
+						notice.set('Tipo eliminado.', 'success');
+					} catch (error) {
+						remove.disabled = false;
+						notice.set(errorMessage(error, 'No se pudo eliminar el tipo.'), 'error');
+					}
+				});
+				actions.append(remove);
+			}
+
+			header.append(actions);
+			article.append(header, renderFieldsPanel(type));
+			list.append(article);
+		}
+	}
+
+	async function renderFields(typeId: number, panel: HTMLElement): Promise<void> {
+		panel.replaceChildren();
+		const loading = document.createElement('p');
+		loading.className = 'text-[12px] text-wp-muted';
+		loading.textContent = 'Cargando campos…';
+		panel.append(loading);
+		try {
+			const fields = await service.listFields(typeId);
+
+			const listWrapper = document.createElement('div');
+			listWrapper.className = 'space-y-1.5';
+
+			if (fields.length === 0) {
+				const empty = document.createElement('p');
+				empty.className = 'text-[12px] text-wp-muted';
+				empty.textContent = 'Este tipo todavía no tiene campos personalizados.';
+				listWrapper.append(empty);
+			}
+
+			for (const field of fields) {
+				const item = document.createElement('div');
+				item.className = 'flex items-center justify-between gap-2 rounded border border-wp-border bg-white px-2.5 py-1.5';
+				const label = document.createElement('span');
+				label.className = 'text-[12px] text-wp-text';
+				const typeLabel = fieldTypes.find(option => option.value === field.field_type)?.label ?? field.field_type;
+				label.textContent = `${field.name} · ${typeLabel}${field.required ? ' · obligatorio' : ''}`;
+				const remove = document.createElement('button');
+				remove.type = 'button';
+				remove.className = 'wp-btn-link-danger';
+				remove.textContent = 'Quitar';
+				remove.addEventListener('click', async () => {
+					if (!confirm(`¿Quitar el campo «${field.name}»?`)) return;
+					remove.disabled = true;
+					try {
+						await service.deleteField(field.id);
+						await renderFields(typeId, panel);
+						notice.set('Campo eliminado.', 'success');
+					} catch (error) {
+						remove.disabled = false;
+						notice.set(errorMessage(error, 'No se pudo eliminar el campo.'), 'error');
+					}
+				});
+				item.append(label, remove);
+				listWrapper.append(item);
+			}
+
+			const fieldForm = document.createElement('form');
+			fieldForm.className = 'mt-3 grid gap-2 border-t border-wp-border pt-3 sm:grid-cols-2';
+			fieldForm.append(
+				textInput('name', 'Nombre', 'Por ejemplo, Fecha del evento'),
+				textInput('slug', 'Slug', 'fecha-evento'),
+			);
+
+			const typeWrapper = document.createElement('label');
+			typeWrapper.className = 'block';
+			const typeLabel = document.createElement('span');
+			typeLabel.className = 'wp-label';
+			typeLabel.textContent = 'Tipo de campo';
+			const typeSelect = document.createElement('select');
+			typeSelect.name = 'field_type';
+			typeSelect.className = 'wp-select';
+			for (const option of fieldTypes) {
+				const element = document.createElement('option');
+				element.value = option.value;
+				element.textContent = option.label;
+				typeSelect.append(element);
+			}
+			typeWrapper.append(typeLabel, typeSelect);
+
+			const requiredWrapper = document.createElement('label');
+			requiredWrapper.className = 'flex items-center gap-2 text-[12px] text-wp-text sm:col-span-2';
+			const requiredInput = document.createElement('input');
+			requiredInput.type = 'checkbox';
+			requiredInput.name = 'required';
+			requiredInput.className = 'h-4 w-4 rounded border-wp-border text-wp-blue focus:ring-wp-blue';
+			const requiredText = document.createElement('span');
+			requiredText.textContent = 'Campo obligatorio';
+			requiredWrapper.append(requiredInput, requiredText);
+
+			const submit = document.createElement('button');
+			submit.type = 'submit';
+			submit.className = 'wp-btn-primary sm:col-span-2';
+			submit.textContent = 'Añadir campo';
+
+			const slugField = fieldForm.querySelector<HTMLInputElement>('input[name="slug"]');
+			const nameField = fieldForm.querySelector<HTMLInputElement>('input[name="name"]');
+			nameField?.addEventListener('input', () => {
+				if (slugField && !slugField.dataset.touched) slugField.value = adminSlugify(nameField.value);
+			});
+			slugField?.addEventListener('input', () => {
+				slugField.dataset.touched = 'true';
+			});
+
+			fieldForm.addEventListener('submit', async event => {
+				event.preventDefault();
+				const values = new FormData(fieldForm);
+				submit.disabled = true;
+				try {
+					await service.createField({
+						content_type_id: typeId,
+						name: String(values.get('name')).trim(),
+						slug: String(values.get('slug')).trim(),
+						field_type: String(values.get('field_type')) as ContentFieldType,
+						required: values.has('required'),
+					});
+					await renderFields(typeId, panel);
+					notice.set('Campo añadido.', 'success');
+				} catch (error) {
+					submit.disabled = false;
+					notice.set(errorMessage(error, 'No se pudo añadir el campo.'), 'error');
+				}
+			});
+
+			fieldForm.append(typeWrapper, requiredWrapper, submit);
+			panel.append(listWrapper, fieldForm);
+		} catch (error) {
+			const failure = document.createElement('p');
+			failure.className = 'text-[12px] text-[#b32d2e]';
+			failure.textContent = errorMessage(error, 'No se pudieron cargar los campos.');
+			panel.replaceChildren(failure);
+		}
+	}
+
+	nameInput.addEventListener('input', () => {
+		if (!slugInput.dataset.touched) slugInput.value = adminSlugify(nameInput.value);
+	});
+	slugInput.addEventListener('input', () => {
+		slugInput.dataset.touched = 'true';
+	});
+
+	form.addEventListener('submit', async event => {
+		event.preventDefault();
+		const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+		const values = new FormData(form);
+		if (submit) submit.disabled = true;
+		try {
+			await service.createContentType({
+				name: String(values.get('name')).trim(),
+				slug: String(values.get('slug')).trim(),
+				description: String(values.get('description')).trim() || null,
+			});
+			form.reset();
+			slugInput.dataset.touched = '';
+			types = await service.listContentTypes();
+			render();
+			notice.set('Tipo creado.', 'success');
+		} catch (error) {
+			notice.set(errorMessage(error, 'No se pudo crear el tipo.'), 'error');
+		} finally {
+			if (submit) submit.disabled = false;
+		}
+	});
+
+	try {
+		const { data } = await getCurrentSession();
+		if (!data.session) {
+			window.location.replace('/admin/acceso?next=%2Fadmin%2Fcontent-types');
+		} else {
+			types = await service.listContentTypes();
+			render();
+		}
+	} catch (error) {
+		list.replaceChildren();
+		const failure = document.createElement('p');
+		failure.className = 'wp-empty';
+		failure.textContent = 'No se pudieron cargar los tipos de contenido.';
+		list.append(failure);
+		count.textContent = 'Error';
+		notice.set(errorMessage(error, 'No se pudieron cargar los tipos.'), 'error');
+	}
 </script>

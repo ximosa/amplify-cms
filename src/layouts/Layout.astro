@@ -1,9 +1,6 @@
 ---
 import { siteConfig } from '../config/site';
-import '../styles/tokens.css';
-import '../styles/global.css';
-import '../styles/components.css';
-import '../styles/editor.css';
+import '../styles/app.css';
 
 const { title = siteConfig.name, description = siteConfig.description, ogType = 'website', image = '' } = Astro.props;
 const pageTitle = `${title} — ${siteConfig.name}`;
@@ -42,22 +39,34 @@ const currentYear = new Date().getFullYear();
 			</nav>
 		</header>
 		<script>
+			// Menú del Header gestionado desde Apariencia → Menús del panel.
+			// Si el menú tiene elementos, sustituyen a los enlaces básicos
+			// renderizados en servidor (siteConfig.navigation); si está vacío
+			// o falla la petición, se conserva ese respaldo.
 			const primaryNav = document.querySelector<HTMLElement>('.site-header nav');
 			if (primaryNav) {
+				const isSafeHref = (href: string) =>
+					(href.startsWith('/') && !href.startsWith('//')) || /^https?:\/\//i.test(href);
 				fetch('/api/navigation').then(response => response.ok ? response.json() : null).then(result => {
-					if (!Array.isArray(result?.items)) return;
-					const adminLink = primaryNav.querySelector('a[href="/admin"]');
+					if (!Array.isArray(result?.items) || result.items.length === 0) return;
+					const links: HTMLAnchorElement[] = [];
 					for (const item of result.items) {
-						if (typeof item?.label !== 'string' || typeof item?.href !== 'string' || !item.href.startsWith('/pages/')) continue;
-						const link = document.createElement('a'); link.href = item.href; link.textContent = item.label;
-						primaryNav.insertBefore(link, adminLink);
+						if (typeof item?.label !== 'string' || !item.label.trim()) continue;
+						if (typeof item?.href !== 'string' || !isSafeHref(item.href)) continue;
+						const link = document.createElement('a');
+						link.href = item.href;
+						link.textContent = item.label;
+						if (item.openNewTab === true) { link.target = '_blank'; link.rel = 'noopener'; }
+						links.push(link);
 					}
+					if (links.length === 0) return;
+					primaryNav.replaceChildren(...links);
 				}).catch(() => undefined);
 			}
 		</script>
-		<main><slot /></main>
-		<footer>
-			<a class="brand" href="/"><span class="brand-mark">c.</span><span>{siteConfig.name.toLowerCase()}</span></a>
+		<main class="min-h-[70vh]"><slot /></main>
+		<footer class="site-footer">
+			<a class="brand footer-brand" href="/"><span class="brand-mark footer-brand-mark">c.</span><span>{siteConfig.name.toLowerCase()}</span></a>
 			<p>Un espacio para pensar en voz alta.</p>
 			<span>Hecho para leerse sin prisa · © {currentYear}</span>
 		</footer>

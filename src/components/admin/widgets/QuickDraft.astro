@@ -1,0 +1,43 @@
+---
+import Widget from '../Widget.astro';
+---
+<Widget title="Borrador rápido" id="widget-quick-draft">
+	<p data-quick-draft-denied hidden class="mb-3 rounded border-l-4 border-[#dba617] bg-[#fcf9e8] px-3 py-2 text-[12px] leading-5 text-[#614b00]">
+		Tu rol actual no permite crear borradores. Pide a un administrador el rol Autor o superior.
+	</p>
+	<form data-quick-draft-form class="space-y-2.5" novalidate>
+		<label for="quick-draft-title" class="sr-only">Título del borrador</label>
+		<input
+			id="quick-draft-title"
+			data-quick-draft-title
+			name="title"
+			type="text"
+			maxlength="180"
+			required
+			placeholder="Título"
+			class="w-full rounded border border-wp-border bg-white px-2.5 py-2 text-[13px] text-wp-text placeholder:text-[#8c8f94] focus:border-wp-blue focus:outline-none"
+		/>
+		<label for="quick-draft-content" class="sr-only">Contenido del borrador</label>
+		<textarea
+			id="quick-draft-content"
+			data-quick-draft-content
+			name="content"
+			rows="4"
+			placeholder="¿Qué tienes en mente?"
+			class="w-full resize-y rounded border border-wp-border bg-white px-2.5 py-2 text-[13px] text-wp-text placeholder:text-[#8c8f94] focus:border-wp-blue focus:outline-none"
+		></textarea>
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<p data-quick-draft-feedback class="min-h-5 text-[12px]" role="status" aria-live="polite"></p>
+			<button type="submit" class="inline-flex items-center gap-1.5 rounded bg-wp-blue px-3 py-1.5 text-[12px] font-medium text-white hover:bg-wp-blue-hover disabled:cursor-wait disabled:opacity-60">
+				Guardar borrador
+			</button>
+		</div>
+	</form>
+
+	<div class="mt-4 border-t border-[#f0f0f1] pt-3">
+		<h3 class="text-[11px] font-semibold uppercase tracking-wide text-wp-muted">Últimos borradores</h3>
+		<ul class="mt-2 space-y-2" data-list="quick-draft-list">
+			<li class="text-[12px] text-wp-muted">Cargando…</li>
+		</ul>
+	</div>
+</Widget>

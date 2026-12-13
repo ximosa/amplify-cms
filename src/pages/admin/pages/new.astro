@@ -1,15 +1,13 @@
 ---
-import Layout from '../../../layouts/Layout.astro';
-import Notice from '../../../components/ui/Notice.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
 import EditorToolbar from '../../../features/content/editor/EditorToolbar.astro';
-import '../../../features/admin/styles/post-editor.css';
 export const prerender = false;
 ---
-<Layout title="Nueva página">
-  <section class="editor-wrap"><a class="back" href="/admin/pages">← <span>Volver a páginas</span></a><div class="editor-head"><div><span class="eyebrow">NUEVA PÁGINA</span><h1>Crear página<span>.</span></h1></div><span class="private-note">✳ Las páginas son contenido estático independiente de los artículos.</span></div><Notice />
+<AdminLayout title="Nueva página">
+  <section class="editor-wrap"><a class="back" href="/admin/pages">← <span>Volver a páginas</span></a><div class="editor-head"><div><span class="eyebrow">NUEVA PÁGINA</span><h1>Crear página<span>.</span></h1></div><span class="private-note">✳ Las páginas son contenido estático independiente de los artículos.</span></div><div id="notice" class="wp-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     <form id="editor-form" class="editor-form" hidden><label for="title">Título</label><input id="title" name="title" placeholder="Acerca de nosotros" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/pages/</span><input id="slug" name="slug" placeholder="acerca-de" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-actions"><a href="/admin/pages">Cancelar</a><button type="submit" class="primary">Guardar página <span>↗</span></button></div></form>
   </section>
-</Layout>
+</AdminLayout>
 <script>
   import { guardAdminSession } from '../../../features/auth/auth.service';
   import { browserContentTypeService } from '../../../features/content/types/compose';
@@ -47,20 +45,20 @@ export const prerender = false;
           });
           pageWasCreated = true;
           const backend = getBrowserBackend();
-          const { data: menuItems, error: menuReadError } = await backend.from('site_navigation').select('position');
+          const { data: menuItems, error: menuReadError } = await backend.from('site_navigation').select('position').eq('menu_slug', 'principal');
           if (menuReadError) {
             submit.disabled = true;
             showError(`La página se guardó, pero no se pudo añadir al menú: ${menuReadError.message}`);
             return;
           }
           const position = (menuItems ?? []).reduce((max, item) => Math.max(max, item.position), -1) + 1;
-          const { error: menuInsertError } = await backend.from('site_navigation').insert({ page_entry_id: createdPage.id, position });
+          const { error: menuInsertError } = await backend.from('site_navigation').insert({ menu_slug: 'principal', page_entry_id: createdPage.id, position, is_header: true });
           if (menuInsertError) {
             submit.disabled = true;
             showError(`La página se guardó, pero no se añadió al menú: ${menuInsertError.message}`);
             return;
           }
-          location.href = '/admin/menu?added=1';
+          location.href = '/admin/menus?added=1';
         } catch (e) { showError(errorMessage(e, 'No se pudo guardar la página.')); }
         finally { if (!pageWasCreated) submit.disabled = false; }
       });

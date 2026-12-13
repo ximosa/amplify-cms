@@ -34,6 +34,11 @@ export function getBucketRegion(): string {
 	return readEnv('BUCKET_REGION') ?? readEnv('AWS_REGION') ?? 'us-east-1';
 }
 
+/** Indica si hay un bucket configurado, sin exponer nombres ni credenciales. */
+export function isStorageConfigured(): boolean {
+	return Boolean(readEnv('BUCKET_NAME'));
+}
+
 /**
  * S3Client con la cadena de credenciales por defecto (rol de la app en Amplify o
  * credenciales locales). `S3_ENDPOINT` permite usar un S3 compatible en local

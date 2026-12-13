@@ -1,0 +1,16 @@
+---
+import Widget from '../Widget.astro';
+---
+<Widget title="Biblioteca de medios" id="widget-media">
+	<div class="flex flex-wrap items-end justify-between gap-2">
+		<div>
+			<strong class="text-2xl font-semibold leading-none text-wp-text" data-metric="media">—</strong>
+			<span class="ml-1 text-[12px] text-wp-muted">archivos</span>
+			<p class="mt-1 text-[11px] text-wp-muted" data-metric-detail="media">—</p>
+		</div>
+		<a href="/admin/media" class="text-[12px] font-medium text-wp-blue no-underline hover:underline">Abrir biblioteca →</a>
+	</div>
+	<ul class="mt-3 space-y-2" data-list="media.recent">
+		<li class="text-[12px] text-wp-muted">Cargando…</li>
+	</ul>
+</Widget>

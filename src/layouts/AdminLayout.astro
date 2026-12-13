@@ -1,0 +1,437 @@
+---
+import AdminIcon from '../components/admin/AdminIcon.astro';
+import { siteConfig } from '../config/site';
+import '../styles/app.css';
+
+interface Props {
+	title?: string;
+}
+
+const { title = 'Escritorio' } = Astro.props;
+const path = Astro.url.pathname;
+const pageTitle = `${title} — ${siteConfig.name}`;
+
+const navItem = (isActive: boolean) =>
+	`flex items-center gap-2.5 px-3 py-2 text-[13px] leading-5 no-underline transition-colors ${
+		isActive
+			? 'bg-wp-blue font-medium text-white'
+			: 'text-[#f0f0f1] hover:bg-[#2c3338] hover:text-[#72aee6]'
+	}`;
+
+const navSummary = (isActive: boolean) =>
+	`flex w-full cursor-pointer select-none list-none items-center gap-2.5 px-3 py-2 text-[13px] leading-5 transition-colors ${
+		isActive ? 'bg-[#2c3338] font-medium text-white' : 'text-[#f0f0f1] hover:bg-[#2c3338] hover:text-[#72aee6]'
+	}`;
+
+const navSubItem = (isActive: boolean) =>
+	`block py-1.5 pl-10 pr-3 text-[13px] leading-5 no-underline transition-colors ${
+		isActive
+			? 'bg-[#2c3338] font-medium text-white'
+			: 'text-[#c3c4c7] hover:bg-[#2c3338] hover:text-[#72aee6]'
+	}`;
+
+const isSection = (prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+
+const isDashboard = path === '/admin' || path === '/admin/';
+const isCategories = isSection('/admin/categories');
+const isTags = isSection('/admin/tags');
+const isPostNew = path === '/admin/posts/new';
+const isPostEdit = /^\/admin\/posts\/[^/]+\/edit\/?$/.test(path);
+const isPostsList = path === '/admin/posts' || isPostEdit;
+const isPosts = isSection('/admin/posts') || isCategories || isTags;
+const isPageNew = path === '/admin/pages/new';
+const isPageEdit = /^\/admin\/pages\/[^/]+\/edit\/?$/.test(path);
+const isPagesList = path === '/admin/pages' || isPageEdit;
+const isPages = isSection('/admin/pages');
+const isMenus = isSection('/admin/menus') || path === '/admin/menu';
+const isAppearance = isMenus;
+const isTools = isSection('/admin/content-types');
+const isUsers = isSection('/admin/roles');
+const isMedia = isSection('/admin/media');
+---
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{pageTitle}</title>
+	</head>
+	<body class="admin-theme min-h-screen bg-wp-bg text-wp-text">
+		<a href="#admin-content" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[60] focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:text-wp-blue">
+			Saltar al contenido
+		</a>
+
+		<header class="fixed inset-x-0 top-0 z-50 h-8 bg-[#1d2327] text-[13px] text-[#f0f0f1] shadow-sm">
+			<div class="flex h-full items-center justify-between gap-2 px-2 sm:px-3">
+				<div class="flex min-w-0 items-center gap-1">
+					<button
+						id="admin-sidebar-toggle"
+						type="button"
+						class="inline-grid h-7 w-7 place-items-center rounded text-[#f0f0f1] hover:bg-[#2c3338] hover:text-[#72aee6] md:hidden"
+						aria-controls="admin-sidebar"
+						aria-expanded="false"
+						aria-label="Abrir menú de administración"
+					>
+						<AdminIcon name="menu" class="h-5 w-5" />
+					</button>
+
+					<a href="/" class="hidden items-center gap-1.5 rounded px-2 py-1 no-underline hover:bg-[#2c3338] hover:text-[#72aee6] sm:flex" title="Ir al sitio">
+						<AdminIcon name="home" class="h-4 w-4" />
+						<span class="max-w-32 truncate">{siteConfig.name}</span>
+					</a>
+
+					<a href="/admin" class="rounded px-2 py-1 no-underline hover:bg-[#2c3338] hover:text-[#72aee6]">Escritorio</a>
+
+					<div class="relative" data-admin-menu>
+						<button
+							id="admin-new-toggle"
+							type="button"
+							class="inline-flex h-7 items-center gap-1 rounded px-1.5 hover:bg-[#2c3338] hover:text-[#72aee6]"
+							aria-haspopup="menu"
+							aria-expanded="false"
+							aria-controls="admin-new-menu"
+						>
+							<AdminIcon name="plus" class="h-4 w-4" />
+							<span class="hidden sm:inline">Nuevo</span>
+						</button>
+						<div id="admin-new-menu" class="absolute left-0 top-full z-50 mt-1 hidden w-44 border border-wp-border bg-white py-1 text-wp-text shadow-lg" role="menu">
+							<a href="/admin/posts/new" class="block px-3 py-2 text-[13px] no-underline hover:bg-[#f0f0f1] hover:text-wp-blue" role="menuitem">Entrada</a>
+							<a href="/admin/pages/new" class="block px-3 py-2 text-[13px] no-underline hover:bg-[#f0f0f1] hover:text-wp-blue" role="menuitem">Página</a>
+							<a href="/admin/media" class="block px-3 py-2 text-[13px] no-underline hover:bg-[#f0f0f1] hover:text-wp-blue" role="menuitem">Medio</a>
+						</div>
+					</div>
+
+					<a
+						id="admin-pending-link"
+						href="/admin/posts?status=review"
+						class="hidden items-center gap-1.5 rounded px-2 py-1 no-underline hover:bg-[#2c3338] hover:text-[#72aee6] sm:inline-flex"
+						title="Publicaciones en revisión"
+					>
+						<span id="admin-pending-count" class="min-w-5 rounded bg-[#d63638] px-1.5 py-0.5 text-center text-[10px] font-semibold leading-none text-white">—</span>
+						<span class="hidden lg:inline">pendientes</span>
+					</a>
+				</div>
+
+				<div class="flex items-center gap-1">
+					<a href="/" target="_blank" rel="noopener" class="hidden items-center gap-1 rounded px-2 py-1 no-underline hover:bg-[#2c3338] hover:text-[#72aee6] sm:inline-flex">
+						Ver sitio
+						<AdminIcon name="external" class="h-3.5 w-3.5" />
+					</a>
+
+					<div class="relative" data-admin-menu>
+						<button
+							id="admin-user-toggle"
+							type="button"
+							class="inline-flex h-7 items-center gap-1.5 rounded px-1.5 hover:bg-[#2c3338] hover:text-[#72aee6]"
+							aria-haspopup="menu"
+							aria-expanded="false"
+							aria-controls="admin-user-menu"
+						>
+							<span id="admin-user-initial" class="grid h-5 w-5 place-items-center rounded-full bg-[#3c434a] text-[10px] font-semibold uppercase leading-none">•</span>
+							<span id="admin-user-email" class="hidden max-w-40 truncate sm:block">Cuenta</span>
+							<AdminIcon name="chevron" class="h-3 w-3" />
+						</button>
+						<div id="admin-user-menu" class="absolute right-0 top-full z-50 mt-1 hidden w-64 border border-wp-border bg-white py-1 text-wp-text shadow-lg" role="menu">
+							<div class="border-b border-wp-border px-3 py-2">
+								<p class="text-[10px] font-semibold uppercase tracking-wide text-wp-muted">Sesión iniciada</p>
+								<p id="admin-user-menu-email" class="mt-0.5 truncate text-[13px] font-medium">—</p>
+							</div>
+							<a href="/admin" class="block px-3 py-2 text-[13px] no-underline hover:bg-[#f0f0f1] hover:text-wp-blue" role="menuitem">Escritorio</a>
+							<button id="admin-signout" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-[#b32d2e] hover:bg-[#f0f0f1]" role="menuitem">
+								<AdminIcon name="logout" class="h-4 w-4" />
+								Cerrar sesión
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</header>
+
+		<div id="admin-overlay" class="fixed inset-0 z-30 hidden bg-black/40 md:hidden"></div>
+
+		<aside
+			id="admin-sidebar"
+			class="fixed bottom-0 left-0 top-8 z-40 flex w-44 -translate-x-full flex-col overflow-y-auto bg-[#1d2327] text-[#f0f0f1] transition-transform duration-200 md:translate-x-0"
+			aria-label="Menú de administración"
+		>
+			<div class="flex h-10 shrink-0 items-center justify-between px-2">
+				<span data-nav-label class="truncate px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#a7aaad]">Cuaderno CMS</span>
+				<button
+					id="admin-sidebar-collapse"
+					type="button"
+					class="hidden h-7 w-7 place-items-center rounded text-[#a7aaad] hover:bg-[#2c3338] hover:text-white md:inline-grid"
+					aria-label="Contraer menú"
+					aria-expanded="true"
+					aria-controls="admin-sidebar"
+				>
+					<AdminIcon name="chevron" class="h-4 w-4 rotate-90 transition-transform" />
+				</button>
+				<button
+					id="admin-sidebar-close"
+					type="button"
+					class="inline-grid h-7 w-7 place-items-center rounded text-[#a7aaad] hover:bg-[#2c3338] hover:text-white md:hidden"
+					aria-label="Cerrar menú"
+				>
+					<AdminIcon name="plus" class="h-4 w-4 rotate-45" />
+				</button>
+			</div>
+
+			<nav class="flex flex-1 flex-col pb-6" aria-label="Secciones del CMS">
+				<a href="/admin" class={navItem(isDashboard)} aria-current={isDashboard ? 'page' : undefined} title="Escritorio">
+					<AdminIcon name="dashboard" class="h-4 w-4 shrink-0" />
+					<span data-nav-label class="truncate">Escritorio</span>
+				</a>
+
+				<details class="admin-nav-group" open={isPosts}>
+					<summary class={navSummary(isPosts)} title="Entradas">
+						<AdminIcon name="posts" class="h-4 w-4 shrink-0" />
+						<span data-nav-label class="flex-1 truncate">Entradas</span>
+						<AdminIcon name="chevron" class="h-3 w-3 shrink-0 opacity-70" data-nav-chevron />
+					</summary>
+					<div data-nav-submenu class="pb-1">
+						<a href="/admin/posts" class={navSubItem(isPostsList)} aria-current={isPostsList ? 'page' : undefined}>Todas las entradas</a>
+						<a href="/admin/posts/new" class={navSubItem(isPostNew)} aria-current={isPostNew ? 'page' : undefined}>Añadir nueva</a>
+						<a href="/admin/categories" class={navSubItem(isCategories)} aria-current={isCategories ? 'page' : undefined}>Categorías</a>
+						<a href="/admin/tags" class={navSubItem(isTags)} aria-current={isTags ? 'page' : undefined}>Etiquetas</a>
+					</div>
+				</details>
+
+				<a href="/admin/media" class={navItem(isMedia)} aria-current={isMedia ? 'page' : undefined} title="Medios">
+					<AdminIcon name="media" class="h-4 w-4 shrink-0" />
+					<span data-nav-label class="truncate">Medios</span>
+				</a>
+
+				<details class="admin-nav-group" open={isPages}>
+					<summary class={navSummary(isPages)} title="Páginas">
+						<AdminIcon name="pages" class="h-4 w-4 shrink-0" />
+						<span data-nav-label class="flex-1 truncate">Páginas</span>
+						<AdminIcon name="chevron" class="h-3 w-3 shrink-0 opacity-70" data-nav-chevron />
+					</summary>
+					<div data-nav-submenu class="pb-1">
+						<a href="/admin/pages" class={navSubItem(isPagesList)} aria-current={isPagesList ? 'page' : undefined}>Todas las páginas</a>
+						<a href="/admin/pages/new" class={navSubItem(isPageNew)} aria-current={isPageNew ? 'page' : undefined}>Añadir nueva</a>
+					</div>
+				</details>
+
+				<span class={`${navItem(false)} cursor-not-allowed text-[#a7aaad] opacity-70`} title="Este CMS aún no tiene módulo de comentarios" aria-disabled="true">
+					<AdminIcon name="comments" class="h-4 w-4 shrink-0" />
+					<span data-nav-label class="flex-1 truncate">Comentarios</span>
+					<span data-nav-label class="rounded bg-[#3c434a] px-1.5 py-0.5 text-[10px] leading-none text-[#c3c4c7]">N/D</span>
+				</span>
+
+				<details class="admin-nav-group" open={isAppearance}>
+					<summary class={navSummary(isAppearance)} title="Apariencia">
+						<AdminIcon name="appearance" class="h-4 w-4 shrink-0" />
+						<span data-nav-label class="flex-1 truncate">Apariencia</span>
+						<AdminIcon name="chevron" class="h-3 w-3 shrink-0 opacity-70" data-nav-chevron />
+					</summary>
+					<div data-nav-submenu class="pb-1">
+						<a href="/admin/menus" class={navSubItem(isMenus)} aria-current={isMenus ? 'page' : undefined}>Menús</a>
+					</div>
+				</details>
+
+				<a href="/admin/roles" class={navItem(isUsers)} aria-current={isUsers ? 'page' : undefined} title="Usuarios y roles">
+					<AdminIcon name="users" class="h-4 w-4 shrink-0" />
+					<span data-nav-label class="truncate">Usuarios</span>
+				</a>
+
+				<details class="admin-nav-group" open={isTools}>
+					<summary class={navSummary(isTools)} title="Herramientas">
+						<AdminIcon name="tools" class="h-4 w-4 shrink-0" />
+						<span data-nav-label class="flex-1 truncate">Herramientas</span>
+						<AdminIcon name="chevron" class="h-3 w-3 shrink-0 opacity-70" data-nav-chevron />
+					</summary>
+					<div data-nav-submenu class="pb-1">
+						<a href="/admin/content-types" class={navSubItem(path === '/admin/content-types')} aria-current={path === '/admin/content-types' ? 'page' : undefined}>Tipos de contenido</a>
+					</div>
+				</details>
+
+				<span class={`${navItem(false)} cursor-not-allowed text-[#a7aaad] opacity-70`} title="Aún no hay módulo de ajustes" aria-disabled="true">
+					<AdminIcon name="settings" class="h-4 w-4 shrink-0" />
+					<span data-nav-label class="truncate">Ajustes</span>
+				</span>
+			</nav>
+		</aside>
+
+		<main id="admin-content" class="min-h-screen pt-8 transition-[padding] duration-200 md:pl-44" data-admin-main>
+			<slot />
+		</main>
+
+		<script>
+			import { getCurrentSession, signOut } from '../features/auth/auth.service';
+			import { browserPostService } from '../features/content/posts/compose';
+			import { errorMessage } from '../core/errors';
+
+			const $ = (id: string) => document.getElementById(id);
+			const sidebar = $('admin-sidebar');
+			const overlay = $('admin-overlay');
+			const main = document.querySelector<HTMLElement>('[data-admin-main]');
+			const collapseButton = $('admin-sidebar-collapse');
+			const mobileToggle = $('admin-sidebar-toggle');
+			const mobileClose = $('admin-sidebar-close');
+			const navLabels = () => document.querySelectorAll<HTMLElement>('[data-nav-label]');
+			const navChevrons = () => document.querySelectorAll<HTMLElement>('[data-nav-chevron]');
+			const navSubmenus = () => document.querySelectorAll<HTMLElement>('[data-nav-submenu]');
+			const collapseIcon = collapseButton?.querySelector('svg');
+
+			let collapsed = false;
+
+			function setCollapsed(next: boolean, persist = true) {
+				collapsed = next;
+				sidebar?.classList.toggle('w-9', next);
+				sidebar?.classList.toggle('w-44', !next);
+				main?.classList.toggle('md:pl-9', next);
+				main?.classList.toggle('md:pl-44', !next);
+				navLabels().forEach(element => element.classList.toggle('hidden', next));
+				navChevrons().forEach(element => element.classList.toggle('hidden', next));
+				navSubmenus().forEach(element => element.classList.toggle('hidden', next));
+				collapseButton?.setAttribute('aria-expanded', String(!next));
+				collapseButton?.setAttribute('aria-label', next ? 'Expandir menú' : 'Contraer menú');
+				collapseIcon?.classList.toggle('rotate-180', next);
+				if (persist) localStorage.setItem('admin-sidebar-collapsed', String(next));
+				if (!next) {
+					document.querySelectorAll<HTMLDetailsElement>('.admin-nav-group').forEach(group => {
+						if (group.dataset.wasOpen === 'true') group.open = true;
+					});
+				}
+			}
+
+			function openMobileSidebar() {
+				if (collapsed) setCollapsed(false);
+				sidebar?.classList.remove('-translate-x-full');
+				sidebar?.classList.add('translate-x-0');
+				overlay?.classList.remove('hidden');
+				mobileToggle?.setAttribute('aria-expanded', 'true');
+				document.body.classList.add('overflow-hidden', 'md:overflow-auto');
+			}
+
+			function closeMobileSidebar() {
+				sidebar?.classList.add('-translate-x-full');
+				sidebar?.classList.remove('translate-x-0');
+				overlay?.classList.add('hidden');
+				mobileToggle?.setAttribute('aria-expanded', 'false');
+				document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
+			}
+
+			if (localStorage.getItem('admin-sidebar-collapsed') === 'true' && window.matchMedia('(min-width: 768px)').matches) {
+				setCollapsed(true, false);
+			}
+
+			mobileToggle?.addEventListener('click', openMobileSidebar);
+			mobileClose?.addEventListener('click', closeMobileSidebar);
+			overlay?.addEventListener('click', closeMobileSidebar);
+			collapseButton?.addEventListener('click', () => setCollapsed(!collapsed));
+			window.matchMedia('(min-width: 768px)').addEventListener('change', event => {
+				if (event.matches) closeMobileSidebar();
+			});
+
+			document.querySelectorAll<HTMLDetailsElement>('.admin-nav-group').forEach(group => {
+				group.addEventListener('toggle', () => {
+					if (group.open) group.dataset.wasOpen = 'true';
+				});
+				group.querySelector('summary')?.addEventListener('click', event => {
+					if (collapsed && window.matchMedia('(min-width: 768px)').matches) {
+						event.preventDefault();
+						setCollapsed(false);
+						group.open = true;
+					}
+				});
+			});
+
+			window.addEventListener('keydown', event => {
+				if (event.key !== 'Escape') return;
+				closeMenus();
+				closeMobileSidebar();
+			});
+
+			function closeMenus(except?: HTMLElement) {
+				document.querySelectorAll<HTMLElement>('[data-admin-menu]').forEach(wrapper => {
+					if (wrapper === except) return;
+					const button = wrapper.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+					const menu = wrapper.querySelector<HTMLElement>('[role="menu"]');
+					menu?.classList.add('hidden');
+					button?.setAttribute('aria-expanded', 'false');
+				});
+			}
+
+			document.querySelectorAll<HTMLElement>('[data-admin-menu]').forEach(wrapper => {
+				const button = wrapper.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+				const menu = wrapper.querySelector<HTMLElement>('[role="menu"]');
+				if (!button || !menu) return;
+				button.addEventListener('click', event => {
+					event.stopPropagation();
+					const willOpen = menu.classList.contains('hidden');
+					closeMenus(wrapper);
+					menu.classList.toggle('hidden', !willOpen);
+					button.setAttribute('aria-expanded', String(willOpen));
+				});
+				menu.addEventListener('click', () => {
+					menu.classList.add('hidden');
+					button.setAttribute('aria-expanded', 'false');
+				});
+			});
+
+			document.addEventListener('click', () => closeMenus());
+
+			const emailSlot = $('admin-user-email');
+			const emailMenuSlot = $('admin-user-menu-email');
+			const initialSlot = $('admin-user-initial');
+			const pendingCount = $('admin-pending-count');
+
+			function paintUser(email: string | null | undefined) {
+				const label = email?.trim() || 'Sesión iniciada';
+				if (emailSlot) emailSlot.textContent = label;
+				if (emailMenuSlot) emailMenuSlot.textContent = label;
+				if (initialSlot) initialSlot.textContent = (label[0] ?? '•').toUpperCase();
+			}
+
+			signOutButton();
+			void loadSession();
+
+			function signOutButton() {
+				$('admin-signout')?.addEventListener('click', async event => {
+					const button = event.currentTarget as HTMLButtonElement;
+					button.disabled = true;
+					try {
+						await signOut();
+						window.location.replace('/admin/acceso');
+					} catch (error) {
+						button.disabled = false;
+						console.error('[admin] No se pudo cerrar la sesión', errorMessage(error, 'Error desconocido'));
+					}
+				});
+			}
+
+			async function loadSession() {
+				try {
+					const { data, error } = await getCurrentSession();
+					if (error) throw error;
+					if (!data.session) {
+						const next = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
+						window.location.replace(`/admin/acceso?next=${next}`);
+						return;
+					}
+					paintUser(data.session.user.email);
+					void loadPendingCount();
+				} catch (error) {
+					console.error('[admin] No se pudo comprobar la sesión', errorMessage(error, 'Backend no disponible'));
+				}
+			}
+
+			async function loadPendingCount() {
+				if (!pendingCount) return;
+				try {
+					const posts = await browserPostService().listVisibleToCurrentUser();
+					const review = posts.filter(post => post.status === 'review').length;
+					pendingCount.textContent = String(review);
+					pendingCount.classList.toggle('bg-[#d63638]', review > 0);
+					pendingCount.classList.toggle('bg-[#3c434a]', review === 0);
+				} catch {
+					pendingCount.textContent = '—';
+				}
+			}
+		</script>
+	</body>
+</html>

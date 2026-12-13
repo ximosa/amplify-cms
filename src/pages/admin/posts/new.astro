@@ -1,15 +1,13 @@
 ---
-import Layout from '../../../layouts/Layout.astro';
-import Notice from '../../../components/ui/Notice.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
 import EditorToolbar from '../../../features/content/editor/EditorToolbar.astro';
-import '../../../features/admin/styles/post-editor.css';
 export const prerender = false;
 ---
-<Layout title="Nuevo artículo">
-  <section class="editor-wrap"><a class="back" href="/admin">← <span>Volver al escritorio</span></a><div class="editor-head"><div><span class="eyebrow">EL SIGUIENTE CAPÍTULO</span><h1>Nuevo artículo<span>.</span></h1></div><span class="private-note">✳ Solo tú puedes ver tus borradores</span></div><Notice />
-    <form id="editor-form" class="editor-form" hidden><label for="title">Título</label><input id="title" name="title" placeholder="Una idea que merece quedarse" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" placeholder="mi-articulo" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><div class="editor-actions"><a href="/admin">Cancelar</a><button type="submit" class="primary">Guardar artículo <span>↗</span></button></div></form>
+<AdminLayout title="Nuevo artículo">
+  <section class="editor-wrap"><a class="back" href="/admin/posts">← <span>Volver a entradas</span></a><div class="editor-head"><div><span class="eyebrow">EL SIGUIENTE CAPÍTULO</span><h1>Nuevo artículo<span>.</span></h1></div><span class="private-note">✳ Solo tú puedes ver tus borradores</span></div><div id="notice" class="wp-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    <form id="editor-form" class="editor-form" hidden><label for="title">Título</label><input id="title" name="title" placeholder="Una idea que merece quedarse" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" placeholder="mi-articulo" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><div class="editor-actions"><a href="/admin/posts">Cancelar</a><button type="submit" class="primary">Guardar artículo <span>↗</span></button></div></form>
   </section>
-</Layout>
+</AdminLayout>
 <script>
   import { getCurrentSession, guardAdminSession } from '../../../features/auth/auth.service';
   import { browserCategoryService } from '../../../features/content/categories/compose';

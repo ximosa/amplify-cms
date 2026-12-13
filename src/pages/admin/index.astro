@@ -1,73 +1,443 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import Notice from '../../components/ui/Notice.astro';
-import '../../features/admin/styles/dashboard.css';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AtAGlance from '../../components/admin/widgets/AtAGlance.astro';
+import Activity from '../../components/admin/widgets/Activity.astro';
+import QuickDraft from '../../components/admin/widgets/QuickDraft.astro';
+import SiteHealth from '../../components/admin/widgets/SiteHealth.astro';
+import MediaOverview from '../../components/admin/widgets/MediaOverview.astro';
+
 export const prerender = false;
 ---
-<Layout title="Escritorio">
-  <section class="admin-wrap">
-    <div class="admin-top">
-      <div><span class="eyebrow">TU ESPACIO DE TRABAJO</span><h1>Escritorio<span>.</span></h1><p>Administra publicaciones, páginas y la configuración del sitio.</p></div>
-      <div id="account" class="account" hidden><span id="user-email"></span><button id="signout" type="button" class="text-button">Cerrar sesión</button></div>
-    </div>
-    <Notice />
-    <div id="session-loading" class="session-loading" role="status" aria-live="polite"><span class="loading-dot" aria-hidden="true">✳</span><span>Comprobando sesión…</span></div>
-    <main id="dashboard" hidden>
-      <div class="dash-heading"><div><span class="eyebrow">GESTIÓN DEL SITIO</span><h2>¿Qué quieres administrar?</h2></div></div>
-      <nav class="admin-tools" aria-label="Herramientas de administración">
-        <a class="admin-tool" href="/admin/posts"><span class="tool-icon">＋</span><span><strong>Artículos</strong><small>Ver tus artículos y crear publicaciones</small></span><span class="tool-arrow">→</span></a>
-        <a class="admin-tool" href="/admin/categories"><span class="tool-icon">◈</span><span><strong>Categorías</strong><small>Ver las categorías de los artículos</small></span><span class="tool-arrow">→</span></a>
-        <a class="admin-tool" href="/admin/menu"><span class="tool-icon">☷</span><span><strong>Menú del header</strong><small>Elegir y ordenar las páginas del menú</small></span><span class="tool-arrow">→</span></a>
-        <a class="admin-tool" href="/admin/pages"><span class="tool-icon">▤</span><span><strong>Páginas</strong><small>Gestionar páginas estáticas</small></span><span class="tool-arrow">→</span></a>
-        <a class="admin-tool" href="/admin/content-types"><span class="tool-icon">◇</span><span><strong>Tipos de contenido</strong><small>Configurar tipos y campos personalizados</small></span><span class="tool-arrow">→</span></a>
-        <a class="admin-tool" href="/admin/roles"><span class="tool-icon">♙</span><span><strong>Roles y permisos</strong><small>Gestionar roles y asignaciones</small></span><span class="tool-arrow">→</span></a>
-        <a class="admin-tool" href="/admin/tags"><span class="tool-icon">#</span><span><strong>Etiquetas</strong><small>Organizar artículos por temas</small></span><span class="tool-arrow">→</span></a>
-        <a class="admin-tool" href="/admin/posts/new"><span class="tool-icon">◷</span><span><strong>Flujo de publicación</strong><small>Elegir borrador, revisión o publicación</small></span><span class="tool-arrow">→</span></a>
-      </nav>
-      <section class="dashboard-articles"><div class="dash-heading"><div><span class="eyebrow">BIBLIOTECA</span><h2>Tus artículos</h2></div><a class="primary new-post" href="/admin/posts/new">Escribir un artículo ＋</a></div><div id="posts-list" class="posts-list"></div></section>
-    </main>
-  </section>
-</Layout>
+<AdminLayout title="Escritorio">
+	<div class="mx-auto max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
+		<div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+			<div>
+				<h1 class="text-[23px] font-normal leading-tight text-wp-text">Escritorio</h1>
+				<p class="mt-1 max-w-2xl text-[13px] leading-6 text-wp-muted" data-dashboard-welcome>
+					Cargando el estado real de tu sitio…
+				</p>
+			</div>
+			<a href="/admin/posts/new" class="inline-flex items-center gap-1.5 rounded bg-wp-blue px-3 py-1.5 text-[12px] font-medium text-white no-underline hover:bg-wp-blue-hover">
+				Escribir una entrada
+			</a>
+		</div>
+
+		<div data-dashboard-notice hidden class="mb-4 border-l-4 border-[#d63638] bg-white px-4 py-3 text-[13px] text-[#3c434a] shadow-sm" role="alert"></div>
+
+		<div class="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+			<AtAGlance />
+			<Activity />
+			<QuickDraft />
+			<SiteHealth />
+			<MediaOverview />
+		</div>
+	</div>
+</AdminLayout>
+
 <script>
-  import { getCurrentSession, signOut } from '../../features/auth/auth.service';
-  import { browserPostService } from '../../features/content/posts/compose';
-  import { errorMessage } from '../../core/errors';
-  const $ = (id: string) => document.getElementById(id)!;
-  const loading = $('session-loading');
-  const notice = $('notice');
-  const showError = (message: string) => { notice.textContent = message; notice.hidden = false; notice.classList.add('error'); };
-  try {
-    const { data, error } = await getCurrentSession();
-    if (error) throw error;
-    if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin');
-    else {
-      $('user-email').textContent = data.session.user.email ?? 'Sesión iniciada';
-      loading.hidden = true;
-      $('account').hidden = false;
-      $('dashboard').hidden = false;
-      void loadPosts(data.session.user.id);
-    }
-  } catch (error) { loading.hidden = true; showError(errorMessage(error, 'No se pudo comprobar la sesión.')); }
-  async function loadPosts(userId: string) {
-    const list = $('posts-list');
-    try {
-      const posts = await browserPostService().listVisibleToCurrentUser(userId);
-      if (!posts.length) { list.textContent = 'Todavía no hay artículos.'; return; }
-      for (const post of posts) {
-        const row = document.createElement('article'); row.className = 'post-row';
-        const info = document.createElement('div'); info.className = 'post-info';
-        const title = document.createElement('h3'); title.textContent = post.title;
-        const slug = document.createElement('span'); slug.textContent = `/${post.slug}`; info.append(title, slug);
-        const badge = document.createElement('span'); badge.className = `badge ${post.status}`; badge.textContent = post.status === 'published' ? 'Publicado' : post.status;
-        const edit = document.createElement('a'); edit.className = 'edit-link'; edit.href = `/admin/posts/${post.id}/edit`; edit.textContent = 'Editar →';
-        row.append(info, badge, edit); list.append(row);
-      }
-    } catch { list.textContent = 'No se pudieron cargar los artículos. Comprueba las políticas de acceso.'; }
-  }
-  $('signout').addEventListener('click', async () => {
-    const button = $('signout') as HTMLButtonElement;
-    button.disabled = true;
-    try { await signOut(); window.location.replace('/admin/acceso'); }
-    catch (error) { button.disabled = false; showError(errorMessage(error, 'No se pudo cerrar la sesión.')); }
-  });
+	import { getCurrentSession } from '../../features/auth/auth.service';
+	import { errorMessage } from '../../core/errors';
+	import { hasRole } from '../../core/permissions';
+
+	interface DashboardPost {
+		id: number | string;
+		title: string;
+		slug: string;
+		status: string;
+		published_at: string | null;
+		created_at: string;
+		updated_at: string;
+	}
+
+	interface DashboardPage {
+		id: number;
+		title: string;
+		slug: string;
+		status: string;
+		published_at: string | null;
+		created_at: string;
+		updated_at: string;
+	}
+
+	interface DashboardMedia {
+		id: string;
+		fileName: string;
+		contentType: string;
+		sizeBytes: number | null;
+		createdAt: string;
+		previewUrl: string | null;
+	}
+
+	interface DashboardData {
+		user: { id: string; email: string | null; name: string | null; roles: string[] };
+		posts: {
+			total: number;
+			published: number;
+			draft: number;
+			scheduled: number;
+			review: number;
+			archived: number;
+			recent: DashboardPost[];
+			publishedRecent: DashboardPost[];
+			drafts: DashboardPost[];
+		};
+		pages: {
+			total: number;
+			published: number;
+			draft: number;
+			scheduled: number;
+			review: number;
+			recent: DashboardPage[];
+		};
+		categories: { total: number };
+		tags: { total: number };
+		media: { total: number; totalBytes: number; recent: DashboardMedia[] };
+		system: {
+			backend: { ok: boolean; host: string | null };
+			database: { ok: boolean; latencyMs: number };
+			storage: { configured: boolean };
+			runtime: {
+				node: string;
+				platform: string;
+				arch: string;
+				uptimeSeconds: number;
+				memory: { rssBytes: number; heapUsedBytes: number };
+			};
+			generatedAt: string;
+			errors: string[];
+		};
+	}
+
+	const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+	const dateTimeFormat = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+	const numberFormat = new Intl.NumberFormat('es-ES');
+
+	const statusLabels: Record<string, string> = {
+		published: 'Publicado',
+		draft: 'Borrador',
+		scheduled: 'Programado',
+		review: 'En revisión',
+		archived: 'Archivado',
+	};
+
+	const statusClasses: Record<string, string> = {
+		published: 'bg-[#edfaef] text-[#007017]',
+		draft: 'bg-[#f0f0f1] text-[#50575e]',
+		scheduled: 'bg-[#e7f2fa] text-[#135e96]',
+		review: 'bg-[#fcf9e8] text-[#8a6d00]',
+		archived: 'bg-[#f0f0f1] text-[#646970]',
+	};
+
+	function formatDate(value: string | null | undefined): string {
+		if (!value) return '—';
+		const date = new Date(value);
+		return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date);
+	}
+
+	function formatDateTime(value: string | null | undefined): string {
+		if (!value) return '—';
+		const date = new Date(value);
+		return Number.isNaN(date.getTime()) ? '—' : dateTimeFormat.format(date);
+	}
+
+	function formatBytes(bytes: number | null | undefined): string {
+		if (!bytes || bytes < 1) return '0 B';
+		const units = ['B', 'KB', 'MB', 'GB'];
+		const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+		const value = bytes / 1024 ** index;
+		return `${value.toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+	}
+
+	function setText(selector: string, value: string): void {
+		document.querySelectorAll<HTMLElement>(selector).forEach(element => {
+			element.textContent = value;
+		});
+	}
+
+	function setMetric(key: string, value: string, detail?: string): void {
+		setText(`[data-metric="${key}"]`, value);
+		if (detail !== undefined) setText(`[data-metric-detail="${key}"]`, detail);
+	}
+
+	function emptyItem(text: string): HTMLLIElement {
+		const item = document.createElement('li');
+		item.className = 'text-[12px] leading-5 text-wp-muted';
+		item.textContent = text;
+		return item;
+	}
+
+	function statusBadge(status: string): HTMLSpanElement {
+		const badge = document.createElement('span');
+		badge.className = `inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${statusClasses[status] ?? statusClasses.draft}`;
+		badge.textContent = statusLabels[status] ?? status;
+		return badge;
+	}
+
+	function renderPostList(
+		key: string,
+		posts: DashboardPost[],
+		options: { empty: string; showStatus?: boolean; dateLabel: 'published' | 'updated' },
+	): void {
+		const list = document.querySelector<HTMLUListElement>(`[data-list="${key}"]`);
+		if (!list) return;
+		list.replaceChildren();
+		if (posts.length === 0) {
+			list.append(emptyItem(options.empty));
+			return;
+		}
+		for (const post of posts) {
+			const item = document.createElement('li');
+			item.className = 'min-w-0';
+			const link = document.createElement('a');
+			link.href = `/admin/posts/${post.id}/edit`;
+			link.className = 'block truncate text-[13px] font-medium leading-5 text-wp-blue no-underline hover:underline';
+			link.textContent = post.title;
+			const meta = document.createElement('div');
+			meta.className = 'mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-wp-muted';
+			if (options.showStatus) meta.append(statusBadge(post.status));
+			const date = document.createElement('span');
+			date.textContent = options.dateLabel === 'published'
+				? `Publicado ${formatDate(post.published_at ?? post.created_at)}`
+				: `Actualizado ${formatDate(post.updated_at)}`;
+			meta.append(date);
+			item.append(link, meta);
+			list.append(item);
+		}
+	}
+
+	function renderMediaList(media: DashboardMedia[]): void {
+		const list = document.querySelector<HTMLUListElement>('[data-list="media.recent"]');
+		if (!list) return;
+		list.replaceChildren();
+		if (media.length === 0) {
+			list.append(emptyItem('Todavía no hay archivos en la biblioteca.'));
+			return;
+		}
+		for (const item of media) {
+			const row = document.createElement('li');
+			row.className = 'flex min-w-0 items-center gap-2.5';
+
+			const preview = document.createElement('span');
+			preview.className = 'grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded border border-wp-border bg-[#f6f7f7] text-[9px] font-semibold text-wp-muted';
+			if (item.previewUrl) {
+				const image = document.createElement('img');
+				image.src = item.previewUrl;
+				image.alt = '';
+				image.loading = 'lazy';
+				image.className = 'h-full w-full object-cover';
+				image.addEventListener('error', () => image.remove());
+				preview.append(image);
+			} else {
+				preview.textContent = 'IMG';
+			}
+
+			const copy = document.createElement('div');
+			copy.className = 'min-w-0 flex-1';
+			const name = document.createElement('p');
+			name.className = 'truncate text-[12px] font-medium leading-5 text-wp-text';
+			name.textContent = item.fileName;
+			const meta = document.createElement('p');
+			meta.className = 'text-[11px] leading-4 text-wp-muted';
+			meta.textContent = `${formatBytes(item.sizeBytes)} · ${formatDate(item.createdAt)}`;
+			copy.append(name, meta);
+			row.append(preview, copy);
+			list.append(row);
+		}
+	}
+
+	function healthTone(element: HTMLElement, tone: 'ok' | 'warn' | 'bad' | 'neutral'): void {
+		const tones = {
+			ok: 'text-[#007017]',
+			warn: 'text-[#8a6d00]',
+			bad: 'text-[#b32d2e]',
+			neutral: 'text-wp-text',
+		};
+		element.className = `text-right font-medium ${tones[tone]}`;
+	}
+
+	function setHealth(key: string, value: string, tone: 'ok' | 'warn' | 'bad' | 'neutral' = 'neutral'): void {
+		const element = document.querySelector<HTMLElement>(`[data-health="${key}"]`);
+		if (!element) return;
+		element.textContent = value;
+		healthTone(element, tone);
+	}
+
+	function renderHealth(data: DashboardData): void {
+		const system = data.system;
+		setHealth('backend', system.backend.ok ? 'Conectado' : 'Sin conexión', system.backend.ok ? 'ok' : 'bad');
+		setHealth('database', system.database.ok ? 'Operativa' : 'Con errores', system.database.ok ? 'ok' : 'bad');
+		setHealth('storage', system.storage.configured ? 'Configurado' : 'No configurado', system.storage.configured ? 'ok' : 'warn');
+		setHealth('platform', `${system.runtime.platform} ${system.runtime.arch}`, 'neutral');
+		setHealth('node', system.runtime.node, 'neutral');
+		setHealth('memory', `${formatBytes(system.runtime.memory.heapUsedBytes)} / ${formatBytes(system.runtime.memory.rssBytes)}`, 'neutral');
+		setHealth('latency', `${numberFormat.format(system.database.latencyMs)} ms`, system.database.ok ? 'ok' : 'bad');
+
+		const details: string[] = [];
+		details.push(`Diagnóstico generado ${formatDateTime(system.generatedAt)}`);
+		if (system.backend.host) details.push(`backend ${system.backend.host}`);
+		else details.push('backend sin URL pública configurada');
+		if (system.runtime.uptimeSeconds > 0) {
+			details.push(`proceso activo ${Math.floor(system.runtime.uptimeSeconds / 60)} min`);
+		}
+		if (system.errors.length) details.push(`secciones con error: ${system.errors.join(', ')}`);
+		setText('[data-health-checked]', `${details.join(' · ')}.`);
+	}
+
+	function setPendingCount(count: number): void {
+		const badge = document.querySelector<HTMLElement>('#admin-pending-count');
+		if (!badge) return;
+		badge.textContent = String(count);
+		badge.classList.toggle('bg-[#d63638]', count > 0);
+		badge.classList.toggle('bg-[#3c434a]', count === 0);
+	}
+
+	function applyQuickDraftPermission(roles: string[]): void {
+		const canDraft = hasRole(roles, 'author');
+		const form = document.querySelector<HTMLFormElement>('[data-quick-draft-form]');
+		const denied = document.querySelector<HTMLElement>('[data-quick-draft-denied]');
+		if (denied) denied.hidden = canDraft;
+		form?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('input, textarea, button').forEach(element => {
+			element.disabled = !canDraft;
+		});
+	}
+
+	function render(data: DashboardData): void {
+		const displayName = data.user.name?.trim() || data.user.email || 'de nuevo';
+		setText('[data-dashboard-welcome]', `Bienvenido, ${displayName}. Este es el estado real de ${data.posts.total === 1 ? 'tu entrada' : 'tu contenido'} y de la configuración del sitio.`);
+		setText('[data-glance-summary]', `${data.posts.total} ${data.posts.total === 1 ? 'entrada' : 'entradas'} (${data.posts.published} publicadas, ${data.posts.draft} borradores) y ${data.pages.total} ${data.pages.total === 1 ? 'página' : 'páginas'}. Actualizado ${formatDateTime(data.system.generatedAt)}.`);
+
+		setMetric('posts', numberFormat.format(data.posts.total), `${data.posts.published} publicadas · ${data.posts.draft} borradores${data.posts.review > 0 ? ` · ${data.posts.review} en revisión` : ''}`);
+		setMetric('pages', numberFormat.format(data.pages.total), `${data.pages.published} publicadas · ${data.pages.draft} borradores${data.pages.review > 0 ? ` · ${data.pages.review} en revisión` : ''}`);
+		setMetric('media', numberFormat.format(data.media.total), `${formatBytes(data.media.totalBytes)} en almacenamiento`);
+		setMetric('categories', numberFormat.format(data.categories.total), data.categories.total === 1 ? 'categoría registrada' : 'categorías registradas');
+		setMetric('tags', numberFormat.format(data.tags.total), data.tags.total === 1 ? 'etiqueta registrada' : 'etiquetas registradas');
+
+		setPendingCount(data.posts.review);
+
+		renderPostList('activity.published', data.posts.publishedRecent, {
+			empty: 'Todavía no hay entradas publicadas.',
+			showStatus: true,
+			dateLabel: 'published',
+		});
+		renderPostList('activity.drafts', data.posts.drafts, {
+			empty: 'Todavía no hay borradores.',
+			showStatus: false,
+			dateLabel: 'updated',
+		});
+		renderPostList('activity.recent', data.posts.recent, {
+			empty: 'Todavía no hay actividad.',
+			showStatus: true,
+			dateLabel: 'updated',
+		});
+		renderPostList('quick-draft-list', data.posts.drafts, {
+			empty: 'Todavía no hay borradores.',
+			showStatus: false,
+			dateLabel: 'updated',
+		});
+
+		renderMediaList(data.media.recent);
+		renderHealth(data);
+		applyQuickDraftPermission(data.user.roles);
+	}
+
+	const notice = document.querySelector<HTMLElement>('[data-dashboard-notice]');
+
+	function showError(message: string): void {
+		if (!notice) return;
+		notice.textContent = message;
+		notice.hidden = false;
+	}
+
+	function clearError(): void {
+		if (!notice) return;
+		notice.textContent = '';
+		notice.hidden = true;
+	}
+
+	async function accessToken(): Promise<string | null> {
+		const { data, error } = await getCurrentSession();
+		if (error) throw error;
+		if (!data.session) {
+			window.location.replace('/admin/acceso?next=%2Fadmin');
+			return null;
+		}
+		return data.session.access_token;
+	}
+
+	async function loadDashboard(): Promise<void> {
+		clearError();
+		try {
+			const token = await accessToken();
+			if (!token) return;
+			const response = await fetch('/api/admin/dashboard', {
+				headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+				cache: 'no-store',
+			});
+			const payload = await response.json().catch(() => null) as DashboardData | { error?: { message?: string } } | null;
+			if (!response.ok) {
+				if (response.status === 401 || response.status === 403) {
+					window.location.replace('/admin/acceso?next=%2Fadmin');
+					return;
+				}
+				throw new Error((payload as { error?: { message?: string } } | null)?.error?.message ?? 'No se pudo cargar el escritorio.');
+			}
+			render(payload as DashboardData);
+		} catch (error) {
+			showError(errorMessage(error, 'No se pudo cargar el escritorio.'));
+		}
+	}
+
+	const quickDraftForm = document.querySelector<HTMLFormElement>('[data-quick-draft-form]');
+	const quickDraftTitle = document.querySelector<HTMLInputElement>('[data-quick-draft-title]');
+	const quickDraftContent = document.querySelector<HTMLTextAreaElement>('[data-quick-draft-content]');
+	const quickDraftFeedback = document.querySelector<HTMLElement>('[data-quick-draft-feedback]');
+
+	function setDraftFeedback(message: string, tone: 'success' | 'error'): void {
+		if (!quickDraftFeedback) return;
+		quickDraftFeedback.textContent = message;
+		quickDraftFeedback.className = `min-h-5 text-[12px] ${tone === 'error' ? 'text-[#b32d2e]' : 'text-[#007017]'}`;
+	}
+
+	quickDraftForm?.addEventListener('submit', async event => {
+		event.preventDefault();
+		const title = quickDraftTitle?.value.trim() ?? '';
+		const content = quickDraftContent?.value ?? '';
+		if (!title) {
+			setDraftFeedback('Escribe un título para guardar el borrador.', 'error');
+			quickDraftTitle?.focus();
+			return;
+		}
+
+		const button = quickDraftForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+		if (button) button.disabled = true;
+		setDraftFeedback('Guardando…', 'success');
+		try {
+			const token = await accessToken();
+			if (!token) return;
+			const response = await fetch('/api/admin/quick-draft', {
+				method: 'POST',
+				headers: {
+					Authorization: `Bearer ${token}`,
+					'Content-Type': 'application/json',
+					Accept: 'application/json',
+				},
+				body: JSON.stringify({ title, content }),
+			});
+			const payload = await response.json().catch(() => null) as { post?: { title: string }; error?: { message?: string } } | null;
+			if (!response.ok) {
+				throw new Error(payload?.error?.message ?? 'No se pudo guardar el borrador.');
+			}
+			if (quickDraftTitle) quickDraftTitle.value = '';
+			if (quickDraftContent) quickDraftContent.value = '';
+			setDraftFeedback(`Borrador “${payload?.post?.title ?? title}” guardado.`, 'success');
+			await loadDashboard();
+			quickDraftTitle?.focus();
+		} catch (error) {
+			setDraftFeedback(errorMessage(error, 'No se pudo guardar el borrador.'), 'error');
+		} finally {
+			if (button) button.disabled = false;
+		}
+	});
+
+	await loadDashboard();
 </script>

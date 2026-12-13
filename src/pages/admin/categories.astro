@@ -1,38 +1,189 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import Notice from '../../components/ui/Notice.astro';
-import '../../features/admin/styles/dashboard.css';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminIcon from '../../components/admin/AdminIcon.astro';
+
 export const prerender = false;
 ---
-<Layout title="Categorías">
-  <section class="admin-wrap"><div class="admin-top"><div><a href="/admin" class="edit-link">← Escritorio</a><span class="eyebrow">ORGANIZACIÓN DE ARTÍCULOS</span><h1>Categorías<span>.</span></h1><p>Categorías disponibles para clasificar tus artículos.</p></div></div><Notice /><div id="session-loading" class="session-loading" role="status">Cargando categorías…</div><div id="categories-list" class="posts-list" hidden></div><section class="manager-panel"><h2>Añadir categoría</h2><form id="category-form" class="manager-form"><label>Nombre<input name="name" id="category-name" required maxlength="80" placeholder="Por ejemplo, Cultura" /></label><label>Slug<input name="slug" id="category-slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="cultura" /></label><button class="primary" type="submit">Añadir categoría</button></form></section></section>
-</Layout>
+<AdminLayout title="Categorías">
+	<div class="mx-auto max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
+		<div class="mb-5">
+			<h1 class="text-[23px] font-normal leading-tight text-wp-text">Categorías</h1>
+			<p class="mt-1 max-w-2xl text-[13px] leading-6 text-wp-muted">
+				Clasifica las entradas por temas. Cada entrada puede pertenecer a una categoría.
+			</p>
+		</div>
+
+		<div id="notice" class="wp-notice mb-4" role="status" aria-live="polite" hidden></div>
+
+		<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+			<div class="wp-card">
+				<div class="flex flex-wrap items-center gap-2 border-b border-wp-border px-3 py-2.5">
+					<h2 class="text-[15px] font-semibold text-wp-text">Categorías existentes</h2>
+					<span id="categories-count" class="ml-auto text-[12px] text-wp-muted" aria-live="polite">Cargando…</span>
+				</div>
+				<div class="border-b border-wp-border px-3 py-2.5">
+					<label class="sr-only" for="categories-search">Buscar categorías</label>
+					<div class="relative max-w-xs">
+						<AdminIcon name="search" class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wp-muted" />
+						<input id="categories-search" type="search" class="wp-input pl-8" placeholder="Buscar categorías…" autocomplete="off" />
+					</div>
+				</div>
+				<div class="overflow-x-auto">
+					<table class="wp-table">
+						<thead>
+							<tr>
+								<th scope="col">Nombre</th>
+								<th scope="col">Slug</th>
+								<th scope="col" class="text-right">Acciones</th>
+							</tr>
+						</thead>
+						<tbody id="categories-body">
+							<tr>
+								<td colspan="3" class="wp-empty">Cargando categorías…</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			<section class="wp-card p-4" aria-labelledby="category-form-heading">
+				<h2 id="category-form-heading" class="text-[15px] font-semibold text-wp-text">Añadir categoría</h2>
+				<form id="category-form" class="mt-3 space-y-3">
+					<div>
+						<label class="wp-label" for="category-name">Nombre</label>
+						<input id="category-name" name="name" class="wp-input" required maxlength="80" placeholder="Por ejemplo, Cultura" />
+					</div>
+					<div>
+						<label class="wp-label" for="category-slug">Slug</label>
+						<input id="category-slug" name="slug" class="wp-input" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="cultura" />
+						<p class="mt-1 text-[11px] text-wp-muted">Solo minúsculas, números y guiones.</p>
+					</div>
+					<button class="wp-btn-primary w-full" type="submit">Añadir categoría</button>
+				</form>
+			</section>
+		</div>
+	</div>
+</AdminLayout>
+
 <script>
-  import { getCurrentSession } from '../../features/auth/auth.service';
-  import { browserCategoryService } from '../../features/content/categories/compose';
-  import { getBrowserBackend } from '../../services/backend/browser';
-  import { errorMessage } from '../../core/errors';
-  const notice = document.getElementById('notice')!;
-  try {
-    const { data } = await getCurrentSession();
-    if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin%2Fcategories');
-    else {
-      await renderCategories();
-      document.getElementById('session-loading')!.hidden = true;
-    }
-  } catch (error) { document.getElementById('session-loading')!.hidden = true; notice.textContent = errorMessage(error, 'No se pudieron cargar las categorías.'); notice.hidden = false; notice.classList.add('error'); }
-  async function renderCategories() {
-    const categories = await browserCategoryService().listReadable();
-    const list = document.getElementById('categories-list')!; list.hidden = false; list.replaceChildren();
-    if (!categories.length) { list.textContent = 'No hay categorías configuradas.'; return; }
-    for (const category of categories) {
-      const row = document.createElement('article'); row.className = 'post-row'; const info = document.createElement('div'); info.className = 'post-info'; const title = document.createElement('h3'); title.textContent = category.name; const slug = document.createElement('span'); slug.textContent = category.slug; info.append(title, slug);
-      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'text-button'; remove.textContent = 'Eliminar'; remove.addEventListener('click', async () => { if (!confirm(`¿Eliminar la categoría «${category.name}»?`)) return; const { error } = await getBrowserBackend().from('categories').delete().eq('id', category.id); if (error) { notice.textContent = errorMessage(error, 'No se pudo eliminar la categoría.'); notice.hidden = false; notice.classList.add('error'); return; } await renderCategories(); }); row.append(info, remove); list.append(row);
-    }
-  }
-  const nameInput = document.getElementById('category-name') as HTMLInputElement; const slugInput = document.getElementById('category-slug') as HTMLInputElement;
-  const slugify = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  nameInput.addEventListener('input', () => { if (!slugInput.dataset.touched) slugInput.value = slugify(nameInput.value); });
-  slugInput.addEventListener('input', () => { slugInput.dataset.touched = 'true'; });
-  document.getElementById('category-form')!.addEventListener('submit', async event => { event.preventDefault(); const form = event.currentTarget as HTMLFormElement; const values = new FormData(form); const { error } = await getBrowserBackend().from('categories').insert({ name: String(values.get('name')).trim(), slug: String(values.get('slug')).trim() }); if (error) { notice.textContent = errorMessage(error, 'No se pudo añadir la categoría.'); notice.hidden = false; notice.classList.add('error'); return; } form.reset(); slugInput.dataset.touched = ''; await renderCategories(); notice.textContent = 'Categoría añadida.'; notice.hidden = false; notice.classList.remove('error'); });
+	import { getCurrentSession } from '../../features/auth/auth.service';
+	import { browserCategoryService } from '../../features/content/categories/compose';
+	import { getBrowserBackend } from '../../services/backend/browser';
+	import { errorMessage } from '../../core/errors';
+	import { adminNotice, adminSlugify, emptyTableRow } from '../../features/admin/ui';
+	import type { Category } from '../../features/content/categories/category.types';
+
+	const notice = adminNotice();
+	const backend = getBrowserBackend();
+	const search = document.getElementById('categories-search') as HTMLInputElement;
+	const count = document.getElementById('categories-count') as HTMLElement;
+	const body = document.getElementById('categories-body') as HTMLTableSectionElement;
+	const form = document.getElementById('category-form') as HTMLFormElement;
+	const nameInput = document.getElementById('category-name') as HTMLInputElement;
+	const slugInput = document.getElementById('category-slug') as HTMLInputElement;
+
+	let categories: Category[] = [];
+
+	async function render(): Promise<void> {
+		const term = search.value.trim().toLowerCase();
+		const visible = categories.filter(category =>
+			!term || category.name.toLowerCase().includes(term) || category.slug.toLowerCase().includes(term),
+		);
+
+		body.replaceChildren();
+		count.textContent = categories.length === 0
+			? 'Sin categorías'
+			: `${visible.length} de ${categories.length} ${categories.length === 1 ? 'categoría' : 'categorías'}`;
+
+		if (visible.length === 0) {
+			body.append(emptyTableRow(3, categories.length === 0 ? 'No hay categorías configuradas.' : 'Ninguna categoría coincide con la búsqueda.'));
+			return;
+		}
+
+		for (const category of visible) {
+			const row = document.createElement('tr');
+
+			const name = document.createElement('td');
+			name.className = 'font-semibold';
+			name.textContent = category.name;
+
+			const slug = document.createElement('td');
+			slug.className = 'text-[12px] text-wp-muted';
+			slug.textContent = category.slug;
+
+			const actions = document.createElement('td');
+			actions.className = 'whitespace-nowrap text-right';
+			const remove = document.createElement('button');
+			remove.type = 'button';
+			remove.className = 'wp-btn-link-danger';
+			remove.textContent = 'Eliminar';
+			remove.addEventListener('click', async () => {
+				if (!confirm(`¿Eliminar la categoría «${category.name}»?`)) return;
+				remove.disabled = true;
+				const { error } = await backend.from('categories').delete().eq('id', category.id);
+				if (error) {
+					remove.disabled = false;
+					notice.set(errorMessage(error, 'No se pudo eliminar la categoría.'), 'error');
+					return;
+				}
+				categories = categories.filter(item => item.id !== category.id);
+				await render();
+				notice.set('Categoría eliminada.', 'success');
+			});
+			actions.append(remove);
+
+			row.append(name, slug, actions);
+			body.append(row);
+		}
+	}
+
+	async function load(): Promise<void> {
+		try {
+			const { data, error } = await getCurrentSession();
+			if (error) throw error;
+			if (!data.session) {
+				window.location.replace('/admin/acceso?next=%2Fadmin%2Fcategories');
+				return;
+			}
+			categories = await browserCategoryService().listReadable();
+			await render();
+		} catch (error) {
+			body.replaceChildren(emptyTableRow(3, 'No se pudieron cargar las categorías.'));
+			count.textContent = 'Error';
+			notice.set(errorMessage(error, 'No se pudieron cargar las categorías.'), 'error');
+		}
+	}
+
+	nameInput.addEventListener('input', () => {
+		if (!slugInput.dataset.touched) slugInput.value = adminSlugify(nameInput.value);
+	});
+	slugInput.addEventListener('input', () => {
+		slugInput.dataset.touched = 'true';
+	});
+
+	form.addEventListener('submit', async event => {
+		event.preventDefault();
+		const values = new FormData(form);
+		const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+		if (submit) submit.disabled = true;
+		try {
+			const { error } = await backend.from('categories').insert({
+				name: String(values.get('name')).trim(),
+				slug: String(values.get('slug')).trim(),
+			});
+			if (error) throw error;
+			form.reset();
+			slugInput.dataset.touched = '';
+			categories = await browserCategoryService().listReadable();
+			await render();
+			notice.set('Categoría añadida.', 'success');
+		} catch (error) {
+			notice.set(errorMessage(error, 'No se pudo añadir la categoría.'), 'error');
+		} finally {
+			if (submit) submit.disabled = false;
+		}
+	});
+
+	search.addEventListener('input', () => { void render(); });
+	await load();
 </script>

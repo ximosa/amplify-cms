@@ -1,16 +1,14 @@
 ---
-import Layout from '../../../../layouts/Layout.astro';
-import Notice from '../../../../components/ui/Notice.astro';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
 import EditorToolbar from '../../../../features/content/editor/EditorToolbar.astro';
-import '../../../../features/admin/styles/post-editor.css';
 export const prerender = false;
 const { id } = Astro.params;
 ---
-<Layout title="Editar artículo">
-  <section class="editor-wrap"><a class="back" href="/admin">← <span>Volver al escritorio</span></a><div class="editor-head"><div><span class="eyebrow">REVISAR Y DAR FORMA</span><h1>Editar artículo<span>.</span></h1></div><span class="private-note">✳ Solo tú puedes editar este artículo</span></div><Notice />
-    <form id="editor-form" class="editor-form" data-id={id} hidden><label for="title">Título</label><input id="title" name="title" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><div class="editor-actions"><button id="delete" type="button" class="delete">Eliminar artículo</button><span class="spacer"></span><a href="/admin">Cancelar</a><button type="submit" class="primary">Guardar cambios <span>↗</span></button></div></form>
+<AdminLayout title="Editar artículo">
+  <section class="editor-wrap"><a class="back" href="/admin/posts">← <span>Volver a entradas</span></a><div class="editor-head"><div><span class="eyebrow">REVISAR Y DAR FORMA</span><h1>Editar artículo<span>.</span></h1></div><span class="private-note">✳ Solo tú puedes editar este artículo</span></div><div id="notice" class="wp-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+    <form id="editor-form" class="editor-form" data-id={id} hidden><label for="title">Título</label><input id="title" name="title" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><div class="editor-actions"><button id="delete" type="button" class="delete">Eliminar artículo</button><span class="spacer"></span><a href="/admin/posts">Cancelar</a><button type="submit" class="primary">Guardar cambios <span>↗</span></button></div></form>
   </section>
-</Layout>
+</AdminLayout>
 <script>
   import { guardAdminSession } from '../../../../features/auth/auth.service';
   import { browserCategoryService } from '../../../../features/content/categories/compose';
@@ -59,13 +57,13 @@ const { id } = Astro.params;
             status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
             category_ids: category.value ? [Number(category.value)] : [],
           });
-          location.href = '/admin';
+          location.href = '/admin/posts';
         } catch (e) { showError(errorMessage(e, 'No se pudo guardar el artículo.')); }
         finally { submit.disabled = false; }
       });
       document.getElementById('delete')!.addEventListener('click', async () => {
         if (!confirm('¿Eliminar este artículo? Esta acción no se puede deshacer.')) return;
-        try { await browserPostService().delete(id); location.href = '/admin'; }
+        try { await browserPostService().delete(id); location.href = '/admin/posts'; }
         catch (e) { showError(errorMessage(e, 'No se pudo eliminar el artículo.')); }
       });
     } catch (e) {

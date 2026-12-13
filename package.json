@@ -19,10 +19,12 @@
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@aws-sdk/client-s3": "^3.1189.0",
     "@aws-sdk/s3-request-presigner": "^3.1189.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-image": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
-    "astro": "^7.5.0"
+    "astro": "^7.5.0",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

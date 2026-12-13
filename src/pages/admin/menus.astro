@@ -1,0 +1,689 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminIcon from '../../components/admin/AdminIcon.astro';
+
+export const prerender = false;
+---
+<AdminLayout title="Menús">
+	<div class="mx-auto max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
+		<div class="mb-5">
+			<h1 class="text-[23px] font-normal leading-tight text-wp-text">Menús</h1>
+			<p class="mt-1 max-w-2xl text-[13px] leading-6 text-wp-muted">
+				Gestiona los menús del sitio y asigna uno a la ubicación «Menú del Header». Los cambios se aplican al guardar el menú.
+			</p>
+		</div>
+
+		<div id="notice" class="wp-notice mb-4" role="status" aria-live="polite" hidden></div>
+
+		<section class="wp-card mb-5 px-4 py-3" aria-labelledby="menu-selector-heading">
+			<h2 id="menu-selector-heading" class="sr-only">Seleccionar menú</h2>
+			<div class="flex flex-wrap items-end gap-3">
+				<div class="min-w-52 flex-1 sm:max-w-xs">
+					<label class="wp-label" for="menu-select">Seleccionar menú</label>
+					<select id="menu-select" class="wp-select" disabled>
+						<option value="">Cargando menús…</option>
+					</select>
+				</div>
+				<button id="toggle-create-menu" class="wp-btn-secondary" type="button" aria-expanded="false" aria-controls="create-menu-form">
+					<AdminIcon name="plus" class="h-4 w-4" />
+					Crear menú nuevo
+				</button>
+				<p class="text-[12px] text-wp-muted">Ubicación disponible: <strong class="font-semibold text-wp-text">Menú principal (Header)</strong></p>
+			</div>
+			<form id="create-menu-form" class="mt-3 hidden flex-wrap items-end gap-3" hidden>
+				<div class="min-w-52 flex-1 sm:max-w-xs">
+					<label class="wp-label" for="new-menu-name">Nombre del menú nuevo</label>
+					<input id="new-menu-name" class="wp-input" maxlength="60" placeholder="Por ejemplo, Menú del pie" />
+				</div>
+				<button id="create-menu-button" class="wp-btn-primary" type="submit">Crear menú</button>
+			</form>
+		</section>
+
+		<div class="grid items-start gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
+			<div class="space-y-4">
+				<details class="wp-card" open>
+					<summary class="cursor-pointer px-4 py-3 text-[14px] font-semibold text-wp-text">Páginas</summary>
+					<div class="border-t border-wp-border px-4 py-3">
+						<label class="sr-only" for="pages-search">Buscar páginas</label>
+						<div class="relative">
+							<AdminIcon name="search" class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wp-muted" />
+							<input id="pages-search" type="search" class="wp-input pl-8" placeholder="Buscar páginas…" autocomplete="off" />
+						</div>
+						<div id="pages-options" class="mt-3 max-h-64 space-y-1.5 overflow-y-auto pr-1">
+							<p class="text-[12px] text-wp-muted">Cargando páginas…</p>
+						</div>
+						<button id="add-pages" class="wp-btn-secondary mt-3 w-full" type="button">Añadir al menú</button>
+					</div>
+				</details>
+
+				<details class="wp-card" open>
+					<summary class="cursor-pointer px-4 py-3 text-[14px] font-semibold text-wp-text">Artículos</summary>
+					<div class="border-t border-wp-border px-4 py-3">
+						<div id="posts-options" class="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+							<p class="text-[12px] text-wp-muted">Cargando artículos…</p>
+						</div>
+						<button id="add-posts" class="wp-btn-secondary mt-3 w-full" type="button">Añadir al menú</button>
+					</div>
+				</details>
+
+				<details class="wp-card" open>
+					<summary class="cursor-pointer px-4 py-3 text-[14px] font-semibold text-wp-text">Categorías</summary>
+					<div class="border-t border-wp-border px-4 py-3">
+						<div id="categories-options" class="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+							<p class="text-[12px] text-wp-muted">Cargando categorías…</p>
+						</div>
+						<button id="add-categories" class="wp-btn-secondary mt-3 w-full" type="button">Añadir al menú</button>
+					</div>
+				</details>
+
+				<details class="wp-card" open>
+					<summary class="cursor-pointer px-4 py-3 text-[14px] font-semibold text-wp-text">Enlaces personalizados</summary>
+					<form id="custom-link-form" class="space-y-3 border-t border-wp-border px-4 py-3">
+						<div>
+							<label class="wp-label" for="custom-url">URL</label>
+							<input id="custom-url" class="wp-input" placeholder="https://ejemplo.com o /ruta" autocomplete="off" />
+						</div>
+						<div>
+							<label class="wp-label" for="custom-label">Texto del enlace</label>
+							<input id="custom-label" class="wp-input" maxlength="80" placeholder="Por ejemplo, Contacto" autocomplete="off" />
+						</div>
+						<button class="wp-btn-secondary w-full" type="submit">Añadir al menú</button>
+					</form>
+				</details>
+			</div>
+
+			<section class="wp-card" aria-labelledby="menu-structure-heading">
+				<div class="border-b border-wp-border px-4 py-3">
+					<h2 id="menu-structure-heading" class="text-[15px] font-semibold text-wp-text">Estructura del menú</h2>
+					<p class="mt-0.5 text-[12px] text-wp-muted">
+						Arrastra el orden con Subir/Bajar, edita la etiqueta de navegación y pulsa «Guardar menú» para publicar los cambios.
+						<span id="unsaved-hint" class="font-medium text-[#8a6d00]" hidden> • Hay cambios sin guardar</span>
+					</p>
+				</div>
+				<div id="menu-structure" class="divide-y divide-[#f0f0f1]">
+					<p class="wp-empty">Cargando menú…</p>
+				</div>
+				<div class="border-t border-wp-border px-4 py-3">
+					<label class="flex items-center gap-2 text-[13px] text-wp-text">
+						<input id="header-location" type="checkbox" class="h-4 w-4 rounded border-wp-border text-wp-blue focus:ring-wp-blue" />
+						Menú del Header (Cabecera principal)
+					</label>
+					<p class="mt-1 text-[11px] leading-5 text-wp-muted">Si está marcado, este menú se mostrará en el encabezado público. Solo un menú puede ocupar esta ubicación.</p>
+					<div class="mt-3 flex justify-end">
+						<button id="save-menu" class="wp-btn-primary" type="button" disabled>Guardar menú</button>
+					</div>
+				</div>
+			</section>
+		</div>
+	</div>
+</AdminLayout>
+
+<script>
+	import { getCurrentSession } from '../../features/auth/auth.service';
+	import { browserContentTypeService } from '../../features/content/types/compose';
+	import { browserPostService } from '../../features/content/posts/compose';
+	import { browserCategoryService } from '../../features/content/categories/compose';
+	import { getBrowserBackend } from '../../services/backend/browser';
+	import { errorMessage } from '../../core/errors';
+	import { adminNotice, adminSlugify, adminStatusBadge } from '../../features/admin/ui';
+	import { isSafeNavHref } from '../../features/navigation/navigation';
+
+	const notice = adminNotice();
+	const backend = getBrowserBackend();
+
+	const menuSelect = document.getElementById('menu-select') as HTMLSelectElement;
+	const createForm = document.getElementById('create-menu-form') as HTMLFormElement;
+	const newMenuName = document.getElementById('new-menu-name') as HTMLInputElement;
+	const pagesSearch = document.getElementById('pages-search') as HTMLInputElement;
+	const pagesOptions = document.getElementById('pages-options') as HTMLElement;
+	const postsOptions = document.getElementById('posts-options') as HTMLElement;
+	const categoriesOptions = document.getElementById('categories-options') as HTMLElement;
+	const structure = document.getElementById('menu-structure') as HTMLElement;
+	const headerLocation = document.getElementById('header-location') as HTMLInputElement;
+	const saveButton = document.getElementById('save-menu') as HTMLButtonElement;
+	const unsavedHint = document.getElementById('unsaved-hint') as HTMLElement;
+
+	interface PageOption { id: number; title: string; slug: string; status: string }
+	interface PostOption { title: string; slug: string }
+	interface CategoryOption { name: string; slug: string }
+
+	interface MenuRow {
+		id: number;
+		menu_slug: string;
+		page_entry_id: number | null;
+		label: string | null;
+		url: string | null;
+		open_new_tab: boolean;
+		is_header: boolean;
+		position: number;
+	}
+
+	/** Elemento del menú en edición (todavía no guardado si dbId es null). */
+	interface MenuItemDraft {
+		key: string;
+		dbId: number | null;
+		kind: 'page' | 'custom';
+		pageEntryId: number | null;
+		label: string;
+		url: string | null;
+		openNewTab: boolean;
+	}
+
+	let allRows: MenuRow[] = [];
+	let menus: string[] = [];
+	let currentSlug = 'principal';
+	let items: MenuItemDraft[] = [];
+	let snapshot = '';
+	let pages: PageOption[] = [];
+	let posts: PostOption[] = [];
+	let categories: CategoryOption[] = [];
+	let tempCounter = 0;
+
+	const pageById = () => new Map(pages.map(page => [page.id, page]));
+
+	function menuDisplayName(slug: string): string {
+		if (slug === 'principal') return 'Menú principal';
+		return slug.replace(/-/g, ' ').replace(/^\w/, char => char.toUpperCase());
+	}
+
+	function itemHref(item: MenuItemDraft): string {
+		if (item.kind === 'page' && item.pageEntryId != null) {
+			const page = pageById().get(item.pageEntryId);
+			return page ? `/pages/${page.slug}` : '—';
+		}
+		return item.url ?? '—';
+	}
+
+	function itemKindLabel(item: MenuItemDraft): string {
+		if (item.kind === 'page') return 'Página';
+		if ((item.url ?? '').startsWith('/posts/')) return 'Artículo';
+		if ((item.url ?? '').startsWith('/?categoria=')) return 'Categoría';
+		return 'Enlace personalizado';
+	}
+
+	function takeSnapshot(): string {
+		return JSON.stringify({ items, header: headerLocation.checked });
+	}
+
+	function refreshDirtyState(): void {
+		const dirty = snapshot !== '' && takeSnapshot() !== snapshot;
+		unsavedHint.hidden = !dirty;
+	}
+
+	function discardIfDirty(): boolean {
+		if (snapshot !== '' && takeSnapshot() !== snapshot) {
+			return confirm('Tienes cambios sin guardar en este menú. ¿Descartarlos y cambiar de menú?');
+		}
+		return true;
+	}
+
+	function optionRow(container: HTMLElement, value: string, title: string, meta: string): HTMLLabelElement {
+		const label = document.createElement('label');
+		label.className = 'flex cursor-pointer items-start gap-2 rounded border border-wp-border px-2.5 py-2 text-[13px] text-wp-text hover:bg-[#f6f7f7]';
+		label.dataset.optionValue = value;
+		const checkbox = document.createElement('input');
+		checkbox.type = 'checkbox';
+		checkbox.value = value;
+		checkbox.className = 'mt-0.5 h-4 w-4 shrink-0 rounded border-wp-border text-wp-blue focus:ring-wp-blue';
+		const text = document.createElement('span');
+		text.className = 'min-w-0';
+		const titleEl = document.createElement('span');
+		titleEl.className = 'block font-medium';
+		titleEl.textContent = title;
+		const metaEl = document.createElement('span');
+		metaEl.className = 'block text-[11px] text-wp-muted';
+		metaEl.textContent = meta;
+		text.append(titleEl, metaEl);
+		label.append(checkbox, text);
+		container.append(label);
+		return label;
+	}
+
+	function renderPageOptions(): void {
+		pagesOptions.replaceChildren();
+		const term = pagesSearch.value.trim().toLowerCase();
+		const visible = pages.filter(page => !term || page.title.toLowerCase().includes(term) || page.slug.includes(term));
+		if (!visible.length) {
+			const empty = document.createElement('p');
+			empty.className = 'text-[12px] text-wp-muted';
+			empty.textContent = pages.length ? 'Ninguna página coincide con la búsqueda.' : 'Todavía no has creado páginas.';
+			pagesOptions.append(empty);
+			return;
+		}
+		for (const page of visible) {
+			const row = optionRow(pagesOptions, String(page.id), page.title, `/pages/${page.slug} · ${page.status}`);
+			const already = items.some(item => item.kind === 'page' && item.pageEntryId === page.id);
+			if (already) {
+				const badge = document.createElement('span');
+				badge.className = 'ml-1 rounded bg-[#edfaef] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[#007017]';
+				badge.textContent = 'En el menú';
+				row.querySelector('span')?.append(badge);
+			}
+		}
+	}
+
+	function renderPostOptions(): void {
+		postsOptions.replaceChildren();
+		if (!posts.length) {
+			const empty = document.createElement('p');
+			empty.className = 'text-[12px] text-wp-muted';
+			empty.textContent = 'No hay artículos publicados.';
+			postsOptions.append(empty);
+			return;
+		}
+		for (const post of posts) optionRow(postsOptions, post.slug, post.title, `/posts/${post.slug}`);
+	}
+
+	function renderCategoryOptions(): void {
+		categoriesOptions.replaceChildren();
+		if (!categories.length) {
+			const empty = document.createElement('p');
+			empty.className = 'text-[12px] text-wp-muted';
+			empty.textContent = 'No hay categorías configuradas.';
+			categoriesOptions.append(empty);
+			return;
+		}
+		for (const category of categories) optionRow(categoriesOptions, category.slug, category.name, `/?categoria=${category.slug}`);
+	}
+
+	function renderStructure(): void {
+		structure.replaceChildren();
+		if (items.length === 0) {
+			const empty = document.createElement('p');
+			empty.className = 'wp-empty';
+			empty.textContent = 'Este menú no tiene elementos. Añade páginas, artículos o enlaces desde la columna izquierda.';
+			structure.append(empty);
+		}
+		for (const [index, item] of items.entries()) {
+			const row = document.createElement('article');
+			row.className = 'flex flex-wrap items-start gap-3 px-4 py-3';
+			row.dataset.itemKey = item.key;
+
+			const positionEl = document.createElement('span');
+			positionEl.className = 'grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#f0f0f1] text-[12px] font-semibold text-wp-muted';
+			positionEl.textContent = String(index + 1);
+
+			const body = document.createElement('div');
+			body.className = 'min-w-52 flex-1';
+
+			const labelInput = document.createElement('input');
+			labelInput.type = 'text';
+			labelInput.className = 'wp-input max-w-sm py-1.5';
+			labelInput.value = item.label;
+			labelInput.maxLength = 80;
+			labelInput.setAttribute('aria-label', 'Etiqueta de navegación');
+			labelInput.addEventListener('input', () => {
+				item.label = labelInput.value;
+				refreshDirtyState();
+			});
+
+			const meta = document.createElement('p');
+			meta.className = 'mt-1 flex flex-wrap items-center gap-2 text-[11px] text-wp-muted';
+			const kind = document.createElement('span');
+			kind.className = 'rounded bg-[#f0f0f1] px-1.5 py-0.5 font-semibold uppercase tracking-wide';
+			kind.textContent = itemKindLabel(item);
+			const href = document.createElement('span');
+			href.textContent = itemHref(item);
+			if (item.kind === 'page' && item.pageEntryId != null && pageById().has(item.pageEntryId)) {
+				meta.append(kind, href, adminStatusBadge(pageById().get(item.pageEntryId)?.status ?? ''));
+			} else {
+				meta.append(kind, href);
+			}
+			body.append(labelInput, meta);
+
+			const controls = document.createElement('div');
+			controls.className = 'flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-nowrap';
+
+			const up = document.createElement('button');
+			up.type = 'button';
+			up.className = 'wp-btn-link';
+			up.textContent = 'Subir';
+			up.disabled = index === 0;
+			up.setAttribute('aria-label', `Subir ${item.label || 'elemento'}`);
+			up.addEventListener('click', () => moveItem(index, -1));
+			controls.append(up);
+
+			const down = document.createElement('button');
+			down.type = 'button';
+			down.className = 'wp-btn-link';
+			down.textContent = 'Bajar';
+			down.disabled = index === items.length - 1;
+			down.setAttribute('aria-label', `Bajar ${item.label || 'elemento'}`);
+			down.addEventListener('click', () => moveItem(index, 1));
+			controls.append(down);
+
+			const newTabLabel = document.createElement('label');
+			newTabLabel.className = 'flex items-center gap-1.5 text-[12px] text-wp-text';
+			const newTab = document.createElement('input');
+			newTab.type = 'checkbox';
+			newTab.checked = item.openNewTab;
+			newTab.className = 'h-4 w-4 rounded border-wp-border text-wp-blue focus:ring-wp-blue';
+			newTab.addEventListener('change', () => {
+				item.openNewTab = newTab.checked;
+				refreshDirtyState();
+			});
+			const newTabText = document.createElement('span');
+			newTabText.textContent = 'Nueva pestaña';
+			newTabLabel.append(newTab, newTabText);
+			controls.append(newTabLabel);
+
+			const remove = document.createElement('button');
+			remove.type = 'button';
+			remove.className = 'wp-btn-link-danger';
+			remove.textContent = 'Quitar';
+			remove.setAttribute('aria-label', `Quitar ${item.label || 'elemento'} del menú`);
+			remove.addEventListener('click', () => {
+				items.splice(index, 1);
+				renderStructure();
+				renderPageOptions();
+				refreshDirtyState();
+			});
+			controls.append(remove);
+
+			row.append(positionEl, body, controls);
+			structure.append(row);
+		}
+		refreshDirtyState();
+	}
+
+	function moveItem(index: number, delta: number): void {
+		const next = index + delta;
+		if (next < 0 || next >= items.length) return;
+		[items[index], items[next]] = [items[next], items[index]];
+		renderStructure();
+	}
+
+	function addDraft(draft: Omit<MenuItemDraft, 'key' | 'dbId'>): void {
+		tempCounter += 1;
+		items.push({ ...draft, key: `new-${tempCounter}`, dbId: null });
+	}
+
+	function checkedValues(container: HTMLElement): string[] {
+		return Array.from(container.querySelectorAll<HTMLInputElement>('input:checked')).map(input => input.value);
+	}
+
+	function loadMenu(slug: string): void {
+		currentSlug = slug;
+		const rows = allRows
+			.filter(row => row.menu_slug === slug)
+			.sort((a, b) => a.position - b.position);
+		items = rows.map(row => {
+			const page = row.page_entry_id != null ? pageById().get(row.page_entry_id) : undefined;
+			return {
+				key: `db-${row.id}`,
+				dbId: row.id,
+				kind: row.page_entry_id != null ? 'page' : 'custom',
+				pageEntryId: row.page_entry_id,
+				label: row.label?.trim() || page?.title || '',
+				url: row.url,
+				openNewTab: row.open_new_tab,
+			} satisfies MenuItemDraft;
+		});
+		headerLocation.checked = rows.some(row => row.is_header);
+		menuSelect.value = slug;
+		renderStructure();
+		renderPageOptions();
+		snapshot = takeSnapshot();
+		refreshDirtyState();
+	}
+
+	function renderMenuOptions(): void {
+		menuSelect.replaceChildren();
+		for (const slug of menus) {
+			const option = document.createElement('option');
+			option.value = slug;
+			option.textContent = menuDisplayName(slug);
+			menuSelect.append(option);
+		}
+		menuSelect.value = currentSlug;
+		menuSelect.disabled = menus.length === 0;
+		saveButton.disabled = menus.length === 0;
+	}
+
+	async function reloadAllRows(): Promise<void> {
+		const { data, error } = await backend.from('site_navigation')
+			.select('id,menu_slug,page_entry_id,label,url,open_new_tab,is_header,position')
+			.order('position', { ascending: true });
+		if (error) throw error;
+		allRows = (data ?? []) as MenuRow[];
+		const slugs = new Set(allRows.map(row => row.menu_slug));
+		slugs.add('principal');
+		for (const slug of menus) slugs.add(slug);
+		menus = Array.from(slugs).sort((a, b) => {
+			if (a === 'principal') return -1;
+			if (b === 'principal') return 1;
+			return a.localeCompare(b);
+		});
+	}
+
+	async function saveMenu(): Promise<void> {
+		// Validación previa: títulos y URLs seguras para enlaces personalizados.
+		for (const item of items) {
+			if (!item.label.trim()) {
+				notice.set('Todos los elementos necesitan una etiqueta de navegación.', 'error');
+				return;
+			}
+			if (item.kind === 'custom' && !isSafeNavHref(item.url ?? '')) {
+				notice.set('Revisa la URL de los enlaces personalizados: debe ser interna (/…) o http(s).', 'error');
+				return;
+			}
+		}
+
+		saveButton.disabled = true;
+		try {
+			const existing = allRows.filter(row => row.menu_slug === currentSlug);
+			const keptIds = new Set(items.map(item => item.dbId).filter((id): id is number => id != null));
+
+			// 1) Eliminar los elementos que ya no están en la estructura.
+			for (const row of existing) {
+				if (!keptIds.has(row.id)) {
+					const { error } = await backend.from('site_navigation').delete().eq('id', row.id);
+					if (error) throw error;
+				}
+			}
+
+			// 2) Si este menú ocupa el Header, desalojar a cualquier otro menú.
+			if (headerLocation.checked) {
+				const { error } = await backend.from('site_navigation')
+					.update({ is_header: false })
+					.neq('menu_slug', currentSlug)
+					.eq('is_header', true);
+				if (error) throw error;
+			}
+
+			// 3) Actualizar existentes y 4) insertar los nuevos.
+			for (const [position, item] of items.entries()) {
+				const page = item.pageEntryId != null ? pageById().get(item.pageEntryId) : undefined;
+				const labelOverride = item.kind === 'page' && page && item.label.trim() === page.title
+					? null
+					: item.label.trim();
+				const payload = {
+					menu_slug: currentSlug,
+					page_entry_id: item.kind === 'page' ? item.pageEntryId : null,
+					label: labelOverride,
+					url: item.kind === 'custom' ? (item.url ?? '').trim() : null,
+					open_new_tab: item.openNewTab,
+					is_header: headerLocation.checked,
+					position,
+				};
+				if (item.dbId != null) {
+					const { error } = await backend.from('site_navigation').update(payload).eq('id', item.dbId);
+					if (error) throw error;
+				} else {
+					const { data, error } = await backend.from('site_navigation').insert(payload).select('id').single();
+					if (error) throw error;
+					item.dbId = (data as { id: number }).id;
+					item.key = `db-${item.dbId}`;
+				}
+			}
+
+			await reloadAllRows();
+			renderMenuOptions();
+			loadMenu(currentSlug);
+			notice.set(
+				headerLocation.checked && items.length === 0
+					? 'Menú guardado. Está vacío, así que el Header mostrará los enlaces básicos.'
+					: 'Menú guardado correctamente.',
+				'success',
+			);
+		} catch (error) {
+			notice.set(errorMessage(error, 'No se pudo guardar el menú. Debes tener permisos de superadministrador.'), 'error');
+		} finally {
+			saveButton.disabled = menus.length === 0;
+		}
+	}
+
+	menuSelect.addEventListener('change', () => {
+		if (!discardIfDirty()) {
+			menuSelect.value = currentSlug;
+			return;
+		}
+		loadMenu(menuSelect.value);
+	});
+
+	document.getElementById('toggle-create-menu')?.addEventListener('click', () => {
+		const willOpen = createForm.classList.contains('hidden');
+		createForm.hidden = !willOpen;
+		createForm.classList.toggle('hidden', !willOpen);
+		createForm.classList.toggle('flex', willOpen);
+		document.getElementById('toggle-create-menu')?.setAttribute('aria-expanded', String(willOpen));
+		if (willOpen) newMenuName.focus();
+	});
+
+	createForm.addEventListener('submit', event => {
+		event.preventDefault();
+		const slug = adminSlugify(newMenuName.value);
+		if (!slug) {
+			notice.set('Escribe un nombre válido para el nuevo menú.', 'error');
+			return;
+		}
+		if (!discardIfDirty()) return;
+		if (!menus.includes(slug)) menus.push(slug);
+		newMenuName.value = '';
+		createForm.hidden = true;
+		createForm.classList.add('hidden');
+		createForm.classList.remove('flex');
+		renderMenuOptions();
+		loadMenu(slug);
+		notice.set(`Menú «${menuDisplayName(slug)}» creado. Añade elementos y pulsa «Guardar menú».`);
+	});
+
+	pagesSearch.addEventListener('input', renderPageOptions);
+	headerLocation.addEventListener('change', refreshDirtyState);
+	saveButton.addEventListener('click', () => { void saveMenu(); });
+
+	document.getElementById('add-pages')?.addEventListener('click', () => {
+		const selected = checkedValues(pagesOptions);
+		if (!selected.length) {
+			notice.set('Selecciona al menos una página.', 'error');
+			return;
+		}
+		for (const value of selected) {
+			const page = pages.find(item => String(item.id) === value);
+			if (!page) continue;
+			if (items.some(item => item.kind === 'page' && item.pageEntryId === page.id)) continue;
+			addDraft({ kind: 'page', pageEntryId: page.id, label: page.title, url: null, openNewTab: false });
+		}
+		pagesOptions.querySelectorAll<HTMLInputElement>('input:checked').forEach(input => { input.checked = false; });
+		renderStructure();
+		renderPageOptions();
+	});
+
+	document.getElementById('add-posts')?.addEventListener('click', () => {
+		const selected = checkedValues(postsOptions);
+		if (!selected.length) {
+			notice.set('Selecciona al menos un artículo.', 'error');
+			return;
+		}
+		for (const slug of selected) {
+			const post = posts.find(item => item.slug === slug);
+			if (!post) continue;
+			const url = `/posts/${post.slug}`;
+			if (items.some(item => item.url === url)) continue;
+			addDraft({ kind: 'custom', pageEntryId: null, label: post.title, url, openNewTab: false });
+		}
+		postsOptions.querySelectorAll<HTMLInputElement>('input:checked').forEach(input => { input.checked = false; });
+		renderStructure();
+	});
+
+	document.getElementById('add-categories')?.addEventListener('click', () => {
+		const selected = checkedValues(categoriesOptions);
+		if (!selected.length) {
+			notice.set('Selecciona al menos una categoría.', 'error');
+			return;
+		}
+		for (const slug of selected) {
+			const category = categories.find(item => item.slug === slug);
+			if (!category) continue;
+			const url = `/?categoria=${category.slug}`;
+			if (items.some(item => item.url === url)) continue;
+			addDraft({ kind: 'custom', pageEntryId: null, label: category.name, url, openNewTab: false });
+		}
+		categoriesOptions.querySelectorAll<HTMLInputElement>('input:checked').forEach(input => { input.checked = false; });
+		renderStructure();
+	});
+
+	document.getElementById('custom-link-form')?.addEventListener('submit', event => {
+		event.preventDefault();
+		const urlInput = document.getElementById('custom-url') as HTMLInputElement;
+		const labelInputEl = document.getElementById('custom-label') as HTMLInputElement;
+		const url = urlInput.value.trim();
+		const label = labelInputEl.value.trim();
+		if (!isSafeNavHref(url)) {
+			notice.set('La URL debe ser interna (/…) o http(s). No se permiten javascript: ni //externo.', 'error');
+			return;
+		}
+		if (!label) {
+			notice.set('Escribe el texto del enlace.', 'error');
+			return;
+		}
+		if (items.some(item => item.url === url)) {
+			notice.set('Ese enlace ya está en el menú.', 'error');
+			return;
+		}
+		addDraft({ kind: 'custom', pageEntryId: null, label, url, openNewTab: false });
+		urlInput.value = '';
+		labelInputEl.value = '';
+		renderStructure();
+	});
+
+	try {
+		const { data, error } = await getCurrentSession();
+		if (error) throw error;
+		if (!data.session) {
+			window.location.replace('/admin/acceso?next=%2Fadmin%2Fmenus');
+		} else {
+			const [pagesType] = await Promise.all([
+				browserContentTypeService().findContentTypeBySlug('pages'),
+			]);
+			const entries = pagesType ? await browserContentTypeService().listEntries(pagesType.id) : [];
+			pages = entries
+				.filter(entry => entry.status !== 'archived')
+				.map(entry => ({ id: entry.id, title: entry.title, slug: entry.slug, status: entry.status }));
+
+			const readablePosts = await browserPostService().listReadable().catch(() => []);
+			posts = readablePosts
+				.filter(post => post.status === 'published')
+				.map(post => ({ title: post.title, slug: post.slug }));
+
+			categories = await browserCategoryService().listReadable().catch(() => []);
+
+			await reloadAllRows();
+			renderMenuOptions();
+			renderPostOptions();
+			renderCategoryOptions();
+			loadMenu('principal');
+
+			if (new URLSearchParams(window.location.search).get('added') === '1') {
+				notice.set('Página creada y añadida al menú principal. Pulsa «Guardar menú» para ajustar su etiqueta u orden.');
+			}
+		}
+	} catch (error) {
+		structure.replaceChildren();
+		const failure = document.createElement('p');
+		failure.className = 'wp-empty';
+		failure.textContent = 'No se pudo cargar el gestor de menús.';
+		structure.append(failure);
+		notice.set(errorMessage(error, 'No se pudo cargar el gestor de menús. Si la tabla site_navigation no existe, aplica la migración 20261211000015.'), 'error');
+	}
+</script>

@@ -1,28 +1,237 @@
 ---
-import Layout from '../../layouts/Layout.astro';
-import Notice from '../../components/ui/Notice.astro';
-import '../../features/admin/styles/dashboard.css';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AdminIcon from '../../components/admin/AdminIcon.astro';
+
 export const prerender = false;
 ---
-<Layout title="Etiquetas">
-  <section class="admin-wrap"><div class="admin-top"><div><a href="/admin" class="edit-link">← Escritorio</a><span class="eyebrow">ORGANIZACIÓN DEL CONTENIDO</span><h1>Etiquetas<span>.</span></h1><p>Crea y elimina etiquetas para clasificar el contenido.</p></div></div><Notice />
-    <div class="dash-heading"><h2>Etiquetas existentes</h2></div><div id="tags-list" class="posts-list"></div>
-    <section class="manager-panel"><h2>Nueva etiqueta</h2><form id="tag-form" class="manager-form"><label>Nombre<input name="name" required maxlength="60" /></label><label>Slug<input name="slug" required pattern="[a-z0-9-]+" placeholder="mi-etiqueta" /></label><label>Tipo de contenido<select name="content_type_id" id="type-select" required></select></label><button class="primary" type="submit">Crear etiqueta</button></form></section>
-  </section>
-</Layout>
+<AdminLayout title="Etiquetas">
+	<div class="mx-auto max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
+		<div class="mb-5">
+			<h1 class="text-[23px] font-normal leading-tight text-wp-text">Etiquetas</h1>
+			<p class="mt-1 max-w-2xl text-[13px] leading-6 text-wp-muted">
+				Crea y elimina etiquetas para clasificar el contenido de cada tipo.
+			</p>
+		</div>
+
+		<div id="notice" class="wp-notice mb-4" role="status" aria-live="polite" hidden></div>
+
+		<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+			<div class="wp-card">
+				<div class="flex flex-wrap items-center gap-2 border-b border-wp-border px-3 py-2.5">
+					<h2 class="text-[15px] font-semibold text-wp-text">Etiquetas existentes</h2>
+					<span id="tags-count" class="ml-auto text-[12px] text-wp-muted" aria-live="polite">Cargando…</span>
+				</div>
+				<div class="border-b border-wp-border px-3 py-2.5">
+					<label class="sr-only" for="tags-search">Buscar etiquetas</label>
+					<div class="relative max-w-xs">
+						<AdminIcon name="search" class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-wp-muted" />
+						<input id="tags-search" type="search" class="wp-input pl-8" placeholder="Buscar etiquetas…" autocomplete="off" />
+					</div>
+				</div>
+				<div class="overflow-x-auto">
+					<table class="wp-table">
+						<thead>
+							<tr>
+								<th scope="col">Nombre</th>
+								<th scope="col">Slug</th>
+								<th scope="col">Tipo de contenido</th>
+								<th scope="col" class="text-right">Acciones</th>
+							</tr>
+						</thead>
+						<tbody id="tags-body">
+							<tr>
+								<td colspan="4" class="wp-empty">Cargando etiquetas…</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			<section class="wp-card p-4" aria-labelledby="tag-form-heading">
+				<h2 id="tag-form-heading" class="text-[15px] font-semibold text-wp-text">Nueva etiqueta</h2>
+				<form id="tag-form" class="mt-3 space-y-3">
+					<div>
+						<label class="wp-label" for="tag-name">Nombre</label>
+						<input id="tag-name" name="name" class="wp-input" required maxlength="60" placeholder="Por ejemplo, Diseño" />
+					</div>
+					<div>
+						<label class="wp-label" for="tag-slug">Slug</label>
+						<input id="tag-slug" name="slug" class="wp-input" required pattern="[a-z0-9-]+" placeholder="diseno" />
+					</div>
+					<div>
+						<label class="wp-label" for="type-select">Tipo de contenido</label>
+						<select id="type-select" name="content_type_id" class="wp-select" required>
+							<option value="">Cargando tipos…</option>
+						</select>
+					</div>
+					<button class="wp-btn-primary w-full" type="submit">Crear etiqueta</button>
+				</form>
+			</section>
+		</div>
+	</div>
+</AdminLayout>
+
 <script>
-  import { getCurrentSession } from '../../features/auth/auth.service';
-  import { getBrowserBackend } from '../../services/backend/browser';
-  import { browserContentTypeService } from '../../features/content/types/compose';
-  import { errorMessage } from '../../core/errors';
-  const notice = document.getElementById('notice')!; const backend = getBrowserBackend();
-  const say = (text: string, error = false) => { notice.textContent = text; notice.hidden = false; notice.classList.toggle('error', error); };
-  async function render() {
-    const { data, error } = await backend.from('tags').select('id,name,slug,content_type_id').order('name'); if (error) throw error;
-    const list = document.getElementById('tags-list')!; list.replaceChildren();
-    for (const tag of data ?? []) { const row = document.createElement('article'); row.className = 'post-row'; const info = document.createElement('div'); info.className = 'post-info'; const title = document.createElement('h3'); title.textContent = tag.name; const slug = document.createElement('span'); slug.textContent = `/${tag.slug}`; info.append(title, slug); const button = document.createElement('button'); button.className = 'text-button'; button.textContent = 'Eliminar'; button.addEventListener('click', async () => { try { const result = await backend.from('tags').delete().eq('id', tag.id); if (result.error) throw result.error; await render(); say('Etiqueta eliminada.'); } catch (error) { say(errorMessage(error, 'No se pudo eliminar.'), true); } }); row.append(info, button); list.append(row); }
-  }
-  try { const { data } = await getCurrentSession(); if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin%2Ftags'); else { const types = await browserContentTypeService().listContentTypes(); const select = document.getElementById('type-select') as HTMLSelectElement; for (const type of types) { const option = document.createElement('option'); option.value = String(type.id); option.textContent = type.name; select.append(option); } await render(); } }
-  catch (error) { say(errorMessage(error, 'No se pudieron cargar las etiquetas.'), true); }
-  document.getElementById('tag-form')!.addEventListener('submit', async event => { event.preventDefault(); const form = event.currentTarget as HTMLFormElement; const values = new FormData(form); try { const result = await backend.from('tags').insert({ name: String(values.get('name')).trim(), slug: String(values.get('slug')).trim(), content_type_id: Number(values.get('content_type_id')) }); if (result.error) throw result.error; form.reset(); await render(); say('Etiqueta creada.'); } catch (error) { say(errorMessage(error, 'No se pudo crear la etiqueta.'), true); } });
+	import { getCurrentSession } from '../../features/auth/auth.service';
+	import { getBrowserBackend } from '../../services/backend/browser';
+	import { browserContentTypeService } from '../../features/content/types/compose';
+	import { errorMessage } from '../../core/errors';
+	import { adminNotice, adminSlugify, emptyTableRow } from '../../features/admin/ui';
+
+	interface TagRow {
+		id: number;
+		name: string;
+		slug: string;
+		content_type_id: number;
+	}
+
+	const notice = adminNotice();
+	const backend = getBrowserBackend();
+	const search = document.getElementById('tags-search') as HTMLInputElement;
+	const count = document.getElementById('tags-count') as HTMLElement;
+	const body = document.getElementById('tags-body') as HTMLTableSectionElement;
+	const form = document.getElementById('tag-form') as HTMLFormElement;
+	const nameInput = document.getElementById('tag-name') as HTMLInputElement;
+	const slugInput = document.getElementById('tag-slug') as HTMLInputElement;
+	const typeSelect = document.getElementById('type-select') as HTMLSelectElement;
+
+	const typeNames = new Map<number, string>();
+	let tags: TagRow[] = [];
+
+	async function render(): Promise<void> {
+		const term = search.value.trim().toLowerCase();
+		const visible = tags.filter(tag => {
+			if (!term) return true;
+			const typeName = typeNames.get(tag.content_type_id) ?? '';
+			return tag.name.toLowerCase().includes(term) || tag.slug.toLowerCase().includes(term) || typeName.toLowerCase().includes(term);
+		});
+
+		body.replaceChildren();
+		count.textContent = tags.length === 0
+			? 'Sin etiquetas'
+			: `${visible.length} de ${tags.length} ${tags.length === 1 ? 'etiqueta' : 'etiquetas'}`;
+
+		if (visible.length === 0) {
+			body.append(emptyTableRow(4, tags.length === 0 ? 'Todavía no hay etiquetas.' : 'Ninguna etiqueta coincide con la búsqueda.'));
+			return;
+		}
+
+		for (const tag of visible) {
+			const row = document.createElement('tr');
+
+			const name = document.createElement('td');
+			name.className = 'font-semibold';
+			name.textContent = tag.name;
+
+			const slug = document.createElement('td');
+			slug.className = 'text-[12px] text-wp-muted';
+			slug.textContent = tag.slug;
+
+			const type = document.createElement('td');
+			type.className = 'text-[12px] text-wp-muted';
+			type.textContent = typeNames.get(tag.content_type_id) ?? `Tipo ${tag.content_type_id}`;
+
+			const actions = document.createElement('td');
+			actions.className = 'whitespace-nowrap text-right';
+			const remove = document.createElement('button');
+			remove.type = 'button';
+			remove.className = 'wp-btn-link-danger';
+			remove.textContent = 'Eliminar';
+			remove.addEventListener('click', async () => {
+				if (!confirm(`¿Eliminar la etiqueta «${tag.name}»?`)) return;
+				remove.disabled = true;
+				const result = await backend.from('tags').delete().eq('id', tag.id);
+				if (result.error) {
+					remove.disabled = false;
+					notice.set(errorMessage(result.error, 'No se pudo eliminar la etiqueta.'), 'error');
+					return;
+				}
+				tags = tags.filter(item => item.id !== tag.id);
+				await render();
+				notice.set('Etiqueta eliminada.', 'success');
+			});
+			actions.append(remove);
+
+			row.append(name, slug, type, actions);
+			body.append(row);
+		}
+	}
+
+	async function load(): Promise<void> {
+		try {
+			const { data, error } = await getCurrentSession();
+			if (error) throw error;
+			if (!data.session) {
+				window.location.replace('/admin/acceso?next=%2Fadmin%2Ftags');
+				return;
+			}
+
+			const types = await browserContentTypeService().listContentTypes();
+			typeSelect.replaceChildren();
+			for (const type of types) {
+				typeNames.set(type.id, type.name);
+				const option = document.createElement('option');
+				option.value = String(type.id);
+				option.textContent = type.name;
+				typeSelect.append(option);
+			}
+			if (types.length === 0) {
+				const option = document.createElement('option');
+				option.value = '';
+				option.textContent = 'No hay tipos de contenido';
+				typeSelect.append(option);
+			}
+
+			const { data: rows, error: tagsError } = await backend
+				.from('tags')
+				.select('id,name,slug,content_type_id')
+				.order('name');
+			if (tagsError) throw tagsError;
+			tags = (rows ?? []) as TagRow[];
+			await render();
+		} catch (error) {
+			body.replaceChildren(emptyTableRow(4, 'No se pudieron cargar las etiquetas.'));
+			count.textContent = 'Error';
+			notice.set(errorMessage(error, 'No se pudieron cargar las etiquetas.'), 'error');
+		}
+	}
+
+	nameInput.addEventListener('input', () => {
+		if (!slugInput.dataset.touched) slugInput.value = adminSlugify(nameInput.value);
+	});
+	slugInput.addEventListener('input', () => {
+		slugInput.dataset.touched = 'true';
+	});
+
+	form.addEventListener('submit', async event => {
+		event.preventDefault();
+		const values = new FormData(form);
+		const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+		if (submit) submit.disabled = true;
+		try {
+			const result = await backend.from('tags').insert({
+				name: String(values.get('name')).trim(),
+				slug: String(values.get('slug')).trim(),
+				content_type_id: Number(values.get('content_type_id')),
+			});
+			if (result.error) throw result.error;
+			form.reset();
+			slugInput.dataset.touched = '';
+			const { data: rows, error } = await backend
+				.from('tags')
+				.select('id,name,slug,content_type_id')
+				.order('name');
+			if (error) throw error;
+			tags = (rows ?? []) as TagRow[];
+			await render();
+			notice.set('Etiqueta creada.', 'success');
+		} catch (error) {
+			notice.set(errorMessage(error, 'No se pudo crear la etiqueta.'), 'error');
+		} finally {
+			if (submit) submit.disabled = false;
+		}
+	});
+
+	search.addEventListener('input', () => { void render(); });
+	await load();
 </script>

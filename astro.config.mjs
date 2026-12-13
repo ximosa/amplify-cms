@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import amplify from '@aws-amplifygen3/adapter-astro';
 
 // El código de servidor lee process.env (variables inyectadas en tiempo de
@@ -20,6 +21,7 @@ export default defineConfig({
 		defaultStrategy: 'hover',
 	},
 	vite: {
+		plugins: [tailwindcss()],
 		ssr: {
 			// Empaqueta el SDK de S3 en el bundle del servidor: evita que el adaptador
 			// tenga que copiar su árbol de dependencias al artefacto de despliegue.

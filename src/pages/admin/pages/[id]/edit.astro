@@ -1,16 +1,14 @@
 ---
-import Layout from '../../../../layouts/Layout.astro';
-import Notice from '../../../../components/ui/Notice.astro';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
 import EditorToolbar from '../../../../features/content/editor/EditorToolbar.astro';
-import '../../../../features/admin/styles/post-editor.css';
 export const prerender = false;
 const { id } = Astro.params;
 ---
-<Layout title="Editar página">
-  <section class="editor-wrap"><a class="back" href="/admin/pages">← <span>Volver a páginas</span></a><div class="editor-head"><div><span class="eyebrow">EDITAR PÁGINA</span><h1>Editar página<span>.</span></h1></div><span class="private-note">✳ Cambia el contenido y el estado de esta página estática.</span></div><Notice />
+<AdminLayout title="Editar página">
+  <section class="editor-wrap"><a class="back" href="/admin/pages">← <span>Volver a páginas</span></a><div class="editor-head"><div><span class="eyebrow">EDITAR PÁGINA</span><h1>Editar página<span>.</span></h1></div><span class="private-note">✳ Cambia el contenido y el estado de esta página estática.</span></div><div id="notice" class="wp-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     <form id="editor-form" class="editor-form" data-id={id} hidden><label for="title">Título</label><input id="title" name="title" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/pages/</span><input id="slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-actions"><button id="delete" type="button" class="delete">Eliminar página</button><span class="spacer"></span><a href="/admin/pages">Cancelar</a><button type="submit" class="primary">Guardar cambios <span>↗</span></button></div></form>
   </section>
-</Layout>
+</AdminLayout>
 <script>
   import { guardAdminSession } from '../../../../features/auth/auth.service';
   import { browserContentTypeService } from '../../../../features/content/types/compose';

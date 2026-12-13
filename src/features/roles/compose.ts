@@ -2,7 +2,7 @@ import { createAmplifyRoleRepository } from './amplify-role.repository';
 import { createRoleService } from './role.service';
 import { getBrowserBackend } from '../../services/backend/browser';
 import { getServerBackend, getUserBackend } from '../../services/backend/server';
-import { AppError, normalizeBackendError } from '../../core/errors';
+import { authorizationClaims } from '../../core/auth-token';
 
 export const browserRoleService = () =>
   createRoleService(createAmplifyRoleRepository(getBrowserBackend()));
@@ -19,10 +19,7 @@ export const userRoleService = (token: string) =>
  */
 export async function getUserRoleSlugs(token: string): Promise<string[]> {
   const backend = getUserBackend(token);
-  const { data, error } = await backend.auth.getSession();
-  if (error) throw normalizeBackendError(error);
-  if (!data.session) throw new AppError('La sesión no es válida. Inicia sesión de nuevo.', 'UNAUTHENTICATED', 401);
-  const userId = data.session.user.id;
+  const { sub: userId } = authorizationClaims(token);
   const roles = await createRoleService(
     createAmplifyRoleRepository(backend),
   ).listUserRoles(userId);

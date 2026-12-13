@@ -6,7 +6,6 @@ import { extractPostExcerpt, firstPostImageMarkup, sanitizePostContent } from '.
 import { resolveMediaUrlsBatch } from '../../features/content/media/media.server';
 import { formatDate } from '../../core/format-date';
 import type { Post } from '../../features/content/posts/post.types';
-import '../../features/content/posts/public-post.css';
 export const prerender = false;
 const { slug } = Astro.params;
 let post: Post | null = null;

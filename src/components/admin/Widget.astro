@@ -1,0 +1,23 @@
+---
+import AdminIcon from './AdminIcon.astro';
+
+interface Props {
+	title: string;
+	id: string;
+	class?: string;
+}
+
+const { title, id, class: className = '' } = Astro.props;
+const headingId = `${id}-heading`;
+---
+<details id={id} class={`admin-widget border border-[#c3c4c7] bg-white shadow-sm ${className}`} open aria-labelledby={headingId}>
+	<summary class="flex cursor-pointer select-none list-none items-center justify-between gap-3 px-4 py-3">
+		<span id={headingId} role="heading" aria-level="2" class="text-[15px] font-semibold leading-6 text-wp-text">{title}</span>
+		<span class="grid h-6 w-6 shrink-0 place-items-center rounded text-wp-muted transition-colors hover:bg-[#f0f0f1] hover:text-wp-blue" aria-hidden="true">
+			<AdminIcon name="chevron" class="admin-widget-chevron h-4 w-4 transition-transform" />
+		</span>
+	</summary>
+	<div class="border-t border-[#f0f0f1] px-4 py-4">
+		<slot />
+	</div>
+</details>
