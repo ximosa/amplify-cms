@@ -58,6 +58,8 @@ export const prerender = false;
 	const uploadButton = document.querySelector<HTMLButtonElement>('[data-media-upload]');
 	const fileInput = document.querySelector<HTMLInputElement>('[data-media-file]');
 
+	let mediaTotals = { total: 0, totalBytes: 0, storageConfigured: false };
+
 	function formatBytes(bytes: number | null | undefined): string {
 		if (!bytes || bytes < 1) return '0 B';
 		const units = ['B', 'KB', 'MB', 'GB'];
@@ -142,12 +144,67 @@ export const prerender = false;
 				showNotice(`Referencia: ${value}`, 'success');
 			}
 		});
-		body.append(name, meta, reference);
+		const actions = document.createElement('div');
+		actions.className = 'mt-1 flex flex-wrap items-center gap-2';
+
+		const remove = document.createElement('button');
+		remove.type = 'button';
+		remove.className = 'inline-flex items-center gap-1 rounded border border-[#d63638] px-2 py-1 text-[10px] font-medium text-[#b32d2e] hover:bg-[#fcf0f1] disabled:cursor-not-allowed disabled:opacity-60';
+		remove.title = `Eliminar ${item.fileName}`;
+		remove.setAttribute('aria-label', `Eliminar ${item.fileName}`);
+		const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		icon.setAttribute('class', 'h-3 w-3 shrink-0');
+		icon.setAttribute('viewBox', '0 0 24 24');
+		icon.setAttribute('fill', 'none');
+		icon.setAttribute('stroke', 'currentColor');
+		icon.setAttribute('stroke-width', '1.7');
+		icon.setAttribute('stroke-linecap', 'round');
+		icon.setAttribute('stroke-linejoin', 'round');
+		icon.setAttribute('aria-hidden', 'true');
+		icon.innerHTML = '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 15H6L5 6"/><path d="M10 11v6M14 11v6"/>';
+		const removeLabel = document.createElement('span');
+		removeLabel.textContent = 'Eliminar';
+		remove.append(icon, removeLabel);
+		remove.addEventListener('click', () => { void deleteMediaItem(item, card, remove); });
+
+		actions.append(reference, remove);
+		body.append(name, meta, actions);
 		card.append(preview, body);
 		return card;
 	}
 
+	async function deleteMediaItem(item: MediaItem, card: HTMLElement, button: HTMLButtonElement): Promise<void> {
+		if (!confirm(`¿Eliminar la imagen «${item.fileName}»? Se borrará de la biblioteca y del almacenamiento; los posts que la enlacen dejarán de mostrarla.`)) return;
+		button.disabled = true;
+		clearNotice();
+		try {
+			const token = await accessToken();
+			if (!token) return;
+			const response = await fetch(`/api/media/${item.id}`, {
+				method: 'DELETE',
+				headers: { Authorization: `Bearer ${token}` },
+			});
+			const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+			if (!response.ok) throw new Error(payload?.error?.message ?? 'No se pudo eliminar la imagen.');
+			card.remove();
+			mediaTotals = {
+				...mediaTotals,
+				total: Math.max(0, mediaTotals.total - 1),
+				totalBytes: Math.max(0, mediaTotals.totalBytes - (item.sizeBytes ?? 0)),
+			};
+			if (summary) {
+				summary.textContent = `${numberFormat.format(mediaTotals.total)} ${mediaTotals.total === 1 ? 'archivo' : 'archivos'} · ${formatBytes(mediaTotals.totalBytes)} en almacenamiento${mediaTotals.storageConfigured ? '' : ' · S3 sin configurar'}`;
+			}
+			showNotice('Imagen eliminada correctamente.', 'success');
+			if (grid && grid.querySelectorAll('article').length === 0) await loadMedia();
+		} catch (error) {
+			button.disabled = false;
+			showNotice(errorMessage(error, 'No se pudo eliminar la imagen.'));
+		}
+	}
+
 	function render(data: MediaResponse): void {
+		mediaTotals = { total: data.total, totalBytes: data.totalBytes, storageConfigured: data.storageConfigured };
 		if (summary) {
 			summary.textContent = `${numberFormat.format(data.total)} ${data.total === 1 ? 'archivo' : 'archivos'} · ${formatBytes(data.totalBytes)} en almacenamiento${data.storageConfigured ? '' : ' · S3 sin configurar'}`;
 		}
