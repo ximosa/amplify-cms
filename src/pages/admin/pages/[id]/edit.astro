@@ -1,0 +1,75 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import Notice from '../../../../components/ui/Notice.astro';
+import EditorToolbar from '../../../../features/content/editor/EditorToolbar.astro';
+import '../../../../features/admin/styles/post-editor.css';
+export const prerender = false;
+const { id } = Astro.params;
+---
+<Layout title="Editar página">
+  <section class="editor-wrap"><a class="back" href="/admin/pages">← <span>Volver a páginas</span></a><div class="editor-head"><div><span class="eyebrow">EDITAR PÁGINA</span><h1>Editar página<span>.</span></h1></div><span class="private-note">✳ Cambia el contenido y el estado de esta página estática.</span></div><Notice />
+    <form id="editor-form" class="editor-form" data-id={id} hidden><label for="title">Título</label><input id="title" name="title" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/pages/</span><input id="slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-actions"><button id="delete" type="button" class="delete">Eliminar página</button><span class="spacer"></span><a href="/admin/pages">Cancelar</a><button type="submit" class="primary">Guardar cambios <span>↗</span></button></div></form>
+  </section>
+</Layout>
+<script>
+  import { guardAdminSession } from '../../../../features/auth/auth.service';
+  import { browserContentTypeService } from '../../../../features/content/types/compose';
+  import { createRichEditor } from '../../../../features/content/editor/rich-editor';
+  import { sanitizeHtmlInBrowser } from '../../../../features/content/editor/browser-sanitizer';
+  import { resolveEditorMediaHtml, stableMediaHtml, moveEmbeddedImagesToMedia } from '../../../../features/content/media/media.service';
+  import { errorMessage } from '../../../../core/errors';
+
+  async function initialize() {
+    const notice = document.getElementById('notice')!;
+    const showError = (text: string) => { notice.textContent = text; notice.hidden = false; notice.classList.add('error'); };
+    try {
+      if (!(await guardAdminSession())) return;
+      const form = document.getElementById('editor-form') as HTMLFormElement;
+      const entryId = form.dataset.id ?? '';
+      if (!/^\d+$/.test(entryId)) { showError('Identificador de página no válido.'); return; }
+      const pagesType = await browserContentTypeService().findContentTypeBySlug('pages');
+      if (!pagesType) { showError('No se encontró el tipo de contenido "pages".'); return; }
+      const entry = await browserContentTypeService().findEntryById(Number(entryId));
+      if (!entry || entry.content_type_id !== pagesType.id) { showError('No se encontró la página o no tienes permiso para editarla.'); return; }
+
+      (document.getElementById('title') as HTMLInputElement).value = entry.title;
+      (document.getElementById('slug') as HTMLInputElement).value = entry.slug;
+      (document.getElementById('status') as HTMLSelectElement).value = entry.status as 'draft' | 'published';
+
+      form.hidden = false;
+      const editor = createRichEditor(
+        document.getElementById('content-editor')!,
+        document.getElementById('editor-toolbar')!,
+        await resolveEditorMediaHtml(sanitizeHtmlInBrowser(entry.data?.content as string | null)),
+      );
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+        submit.disabled = true;
+        notice.hidden = true;
+        try {
+          await browserContentTypeService().updateEntry(Number(entryId), {
+            title: (document.getElementById('title') as HTMLInputElement).value.trim(),
+            slug: (document.getElementById('slug') as HTMLInputElement).value.trim(),
+            status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
+            data: { content: stableMediaHtml(await moveEmbeddedImagesToMedia(editor.getHTML())) },
+          });
+          location.href = '/admin/pages';
+        } catch (e) { showError(errorMessage(e, 'No se pudo guardar la página.')); }
+        finally { submit.disabled = false; }
+      });
+
+      document.getElementById('delete')!.addEventListener('click', async () => {
+        if (!confirm('¿Eliminar esta página? Esta acción no se puede deshacer.')) return;
+        try {
+          await browserContentTypeService().deleteEntry(Number(entryId));
+          location.href = '/admin/pages';
+        } catch (e) { showError(errorMessage(e, 'No se pudo eliminar la página.')); }
+      });
+    } catch (e) {
+      showError(errorMessage(e, 'No se pudo cargar la página.'));
+    }
+  }
+  await initialize();
+</script>

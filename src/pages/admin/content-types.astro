@@ -1,0 +1,56 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Notice from '../../components/ui/Notice.astro';
+import '../../features/admin/styles/dashboard.css';
+export const prerender = false;
+---
+<Layout title="Tipos de contenido">
+  <section class="admin-wrap"><div class="admin-top"><div><a href="/admin" class="edit-link">← Escritorio</a><span class="eyebrow">ESTRUCTURA DEL CMS</span><h1>Tipos de contenido<span>.</span></h1><p>Administra tipos y sus campos personalizados.</p></div></div><Notice />
+    <div class="dash-heading"><h2>Tipos existentes</h2></div><div id="types-list" class="posts-list"></div>
+    <section class="manager-panel"><h2>Crear un tipo</h2><form id="type-form" class="manager-form"><label>Nombre<input name="name" required maxlength="80" placeholder="Por ejemplo, Eventos" /></label><label>Slug<input name="slug" required pattern="[a-z0-9-]+" placeholder="eventos" /></label><label>Descripción<input name="description" maxlength="240" /></label><button class="primary" type="submit">Crear tipo</button></form></section>
+  </section>
+</Layout>
+<script>
+  import { getCurrentSession } from '../../features/auth/auth.service';
+  import { browserContentTypeService } from '../../features/content/types/compose';
+  import { errorMessage } from '../../core/errors';
+  const notice = document.getElementById('notice')!;
+  const say = (text: string, error = false) => { notice.textContent = text; notice.hidden = false; notice.classList.toggle('error', error); };
+  const service = browserContentTypeService();
+  async function render() {
+    const target = document.getElementById('types-list')!; target.replaceChildren();
+    const types = await service.listContentTypes();
+    for (const type of types) {
+      const row = document.createElement('article'); row.className = 'post-row';
+      const info = document.createElement('div'); info.className = 'post-info';
+      const title = document.createElement('h3'); title.textContent = type.name;
+      const slug = document.createElement('span'); slug.textContent = `/${type.slug} · ${type.is_system ? 'del sistema' : 'personalizado'}`;
+      info.append(title, slug); if (type.description) { const desc = document.createElement('p'); desc.textContent = type.description; info.append(desc); }
+      row.append(info);
+      const fieldsButton = document.createElement('button'); fieldsButton.type = 'button'; fieldsButton.className = 'text-button'; fieldsButton.textContent = 'Campos';
+      fieldsButton.addEventListener('click', async () => { const panel = document.getElementById(`fields-${type.id}`)!; panel.hidden = !panel.hidden; if (!panel.hidden) await renderFields(type.id, panel); }); row.append(fieldsButton);
+      if (!type.is_system && type.slug !== 'pages') { const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'text-button'; remove.textContent = 'Eliminar'; remove.addEventListener('click', async () => { if (!confirm(`¿Eliminar el tipo «${type.name}»?`)) return; try { await service.deleteContentType(type.id); await render(); say('Tipo eliminado.'); } catch (error) { say(errorMessage(error, 'No se pudo eliminar.'), true); } }); row.append(remove); }
+      const fieldPanel = document.createElement('div'); fieldPanel.id = `fields-${type.id}`; fieldPanel.className = 'type-fields'; fieldPanel.hidden = true;
+      target.append(row, fieldPanel);
+    }
+  }
+  async function renderFields(typeId: number, panel: HTMLElement) {
+    panel.replaceChildren();
+    try {
+      const fields = await service.listFields(typeId);
+      const list = document.createElement('div'); list.className = 'field-list';
+      for (const field of fields) { const item = document.createElement('div'); item.className = 'field-item'; item.textContent = `${field.name} · ${field.field_type}${field.required ? ' · obligatorio' : ''}`; const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'text-button'; remove.textContent = 'Quitar'; remove.addEventListener('click', async () => { try { await service.deleteField(field.id); await renderFields(typeId, panel); } catch (error) { say(errorMessage(error, 'No se pudo eliminar el campo.'), true); } }); item.append(remove); list.append(item); }
+      if (!fields.length) list.textContent = 'Este tipo todavía no tiene campos.';
+      const form = document.createElement('form'); form.className = 'manager-form field-form'; form.innerHTML = '<label>Nombre<input name="name" required></label><label>Slug<input name="slug" required pattern="[a-z0-9-]+"></label><label>Tipo<select name="field_type"><option value="text">Texto</option><option value="textarea">Área de texto</option><option value="rich_text">Texto enriquecido</option><option value="image">Imagen</option><option value="date">Fecha</option><option value="boolean">Sí / no</option><option value="number">Número</option><option value="select">Selección</option></select></label><label class="check-label"><input name="required" type="checkbox"> Obligatorio</label><button class="primary" type="submit">Añadir campo</button>';
+      form.addEventListener('submit', async event => { event.preventDefault(); const values = new FormData(form); try { await service.createField({ content_type_id: typeId, name: String(values.get('name')).trim(), slug: String(values.get('slug')).trim(), field_type: String(values.get('field_type')) as any, required: values.has('required') }); await renderFields(typeId, panel); say('Campo añadido.'); } catch (error) { say(errorMessage(error, 'No se pudo añadir el campo.'), true); } });
+      panel.append(list, form);
+    } catch (error) { panel.textContent = errorMessage(error, 'No se pudieron cargar los campos.'); }
+  }
+  try { const { data } = await getCurrentSession(); if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin%2Fcontent-types'); else await render(); }
+  catch (error) { say(errorMessage(error, 'No se pudieron cargar los tipos.'), true); }
+  document.getElementById('type-form')!.addEventListener('submit', async event => {
+    event.preventDefault(); const form = event.currentTarget as HTMLFormElement; const values = new FormData(form);
+    try { await service.createContentType({ name: String(values.get('name')).trim(), slug: String(values.get('slug')).trim(), description: String(values.get('description')).trim() || null }); form.reset(); await render(); say('Tipo creado.'); }
+    catch (error) { say(errorMessage(error, 'No se pudo crear el tipo.'), true); }
+  });
+</script>

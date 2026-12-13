@@ -1,0 +1,71 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import { serverContentTypeService } from '../../features/content/types/compose';
+import { sanitizePostContent } from '../../features/content/editor/content-sanitizer';
+import { resolveMediaUrlsBatch } from '../../features/content/media/media.server';
+import { formatDate } from '../../core/format-date';
+import type { ContentEntry } from '../../features/content/types/content-type.types';
+import '../../features/content/posts/public-post.css';
+export const prerender = false;
+
+const { slug } = Astro.params;
+let entry: ContentEntry | null = null;
+let backendError = false;
+
+try {
+  const pagesType = await serverContentTypeService().findContentTypeBySlug('pages');
+  if (pagesType) {
+    entry = await serverContentTypeService().findReadableEntryBySlug(pagesType.id, slug ?? '');
+  }
+} catch (error) {
+  console.error('[pages/slug] Failed to load page', error);
+  backendError = true;
+}
+
+if (backendError) Astro.response.status = 503;
+else if (!entry) Astro.response.status = 404;
+
+const publishedDate = entry ? formatDate(entry.created_at) : '';
+const safeContent = sanitizePostContent(entry?.data?.content as string | null ?? null);
+const [resolvedContent] = await resolveMediaUrlsBatch([safeContent ?? '']);
+const metaDescription = entry ? (entry.data?.meta_description as string | undefined ?? extractExcerpt(entry.data?.content as string | null, 160)) : undefined;
+const metaImage = entry?.data?.featured_image as string | undefined ?? '';
+
+function extractExcerpt(html: string | null, maxLength: number): string | undefined {
+  if (!html) return undefined;
+  const text = html.replace(/<[^>]*>/g, '').trim();
+  return text.length > maxLength ? text.slice(0, maxLength).trim() + '…' : text;
+}
+
+if (entry) {
+  Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+}
+---
+
+<Layout title={entry?.title ?? 'Página'} description={metaDescription} ogType={entry ? 'website' : 'website'} image={metaImage}>
+  <article class="page-page">
+    <a class="back" href="/">← <span>Volver al inicio</span></a>
+    {entry ? <>
+      <header><h1>{entry.title}</h1><p class="dek">{publishedDate}</p></header>
+      <div class="page-content" set:html={resolvedContent}></div>
+      <div class="end-note"><span>✳</span><p>Gracias por leer hasta aquí.</p><a href="/">Regresar al inicio ↗</a></div>
+    </> : backendError ? <EmptyState title="No se pudo cargar la página" description="Comprueba la conexión e inténtalo de nuevo." /> : <div class="missing"><span>404 · PÁGINA NO ENCONTRADA</span><h1>Esta página aún no está aquí.</h1><a href="/">Regresar al inicio ↗</a></div>}
+  </article>
+</Layout>
+<style>
+  .page-page { max-width: 720px; margin: 0 auto; padding: 60px 20px; line-height: 1.8; }
+  .page-page header { margin-bottom: 40px; }
+  .page-page h1 { font-family: var(--serif); font-size: clamp(32px, 5vw, 48px); font-weight: 600; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.5px; }
+  .page-page .dek { color: #6f796f; font-size: 16px; margin: 0; }
+  .page-page .page-content { font-size: 18px; color: #333; }
+  .page-page .page-content p { margin: 0 0 1.5em; }
+  .page-page .page-content img { max-width: 100%; height: auto; display: block; margin: 1.5em auto; border-radius: 4px; }
+  .page-page .end-note { margin-top: 60px; padding-top: 30px; border-top: 1px solid #e8e8e8; color: #6f796f; font-size: 14px; text-align: center; }
+  .page-page .end-note a { color: var(--green); text-decoration: none; font-weight: 600; }
+  .page-page .end-note a:hover { text-decoration: underline; }
+  .back { display: inline-flex; align-items: center; gap: 8px; color: #6f796f; text-decoration: none; font-size: 14px; margin-bottom: 24px; }
+  .back:hover { color: var(--green); }
+  .missing { text-align: center; padding: 60px 20px; }
+  .missing h1 { font-size: 32px; margin: 12px 0; }
+</style>

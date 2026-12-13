@@ -41,6 +41,20 @@ const currentYear = new Date().getFullYear();
 				{siteConfig.navigation.map(item => <a href={item.href}>{item.label}{item.href === '/admin' && <span aria-hidden="true"> ↗</span>}</a>)}
 			</nav>
 		</header>
+		<script>
+			const primaryNav = document.querySelector<HTMLElement>('.site-header nav');
+			if (primaryNav) {
+				fetch('/api/navigation').then(response => response.ok ? response.json() : null).then(result => {
+					if (!Array.isArray(result?.items)) return;
+					const adminLink = primaryNav.querySelector('a[href="/admin"]');
+					for (const item of result.items) {
+						if (typeof item?.label !== 'string' || typeof item?.href !== 'string' || !item.href.startsWith('/pages/')) continue;
+						const link = document.createElement('a'); link.href = item.href; link.textContent = item.label;
+						primaryNav.insertBefore(link, adminLink);
+					}
+				}).catch(() => undefined);
+			}
+		</script>
 		<main><slot /></main>
 		<footer>
 			<a class="brand" href="/"><span class="brand-mark">c.</span><span>{siteConfig.name.toLowerCase()}</span></a>

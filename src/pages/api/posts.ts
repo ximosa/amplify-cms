@@ -1,7 +1,10 @@
 import type { APIRoute } from 'astro';
 import { AppError } from '../../core/errors';
 import { apiErrorResponse, apiValidationResponse } from '../../core/api-response';
-import { serverPostService, userPostService } from '../../features/content/posts/compose.server';
+import { requiredAuthorizationToken } from '../../core/auth-token';
+import { hasRole } from '../../core/permissions';
+import { userPostService, serverPostService } from '../../features/content/posts/compose.server';
+import { getUserRoleSlugs } from '../../features/roles/compose';
 
 export const prerender = false;
 
@@ -42,6 +45,20 @@ async function readJson(request: Request): Promise<unknown> {
 	catch { throw new AppError('El cuerpo debe contener JSON válido.', 'INVALID_JSON', 400); }
 }
 
+async function requireAuthorRole(token: string): Promise<void> {
+	const userRoles = await getUserRoleSlugs(token);
+	if (!hasRole(userRoles, 'author')) {
+		throw new AppError('No tienes permisos para crear artículos. Se requiere el rol Autor o superior.', 'INSUFFICIENT_ROLE', 403);
+	}
+}
+
+async function requireEditPermission(token: string, postId: string): Promise<void> {
+	const userRoles = await getUserRoleSlugs(token);
+	if (hasRole(userRoles, 'editor')) return;
+	const post = await userPostService(token).findEditableById(postId);
+	if (!post) throw new AppError('Artículo no encontrado o sin permisos.', 'POST_NOT_FOUND', 404);
+}
+
 export const GET: APIRoute = async ({ request, url }) => {
 	try {
 		const token = authorizationToken(request);
@@ -71,8 +88,8 @@ export const GET: APIRoute = async ({ request, url }) => {
 
 export const POST: APIRoute = async ({ request }) => {
 	try {
-		const token = authorizationToken(request);
-		if (!token) throw new AppError('Autenticación requerida.', 'UNAUTHENTICATED', 401);
+		const token = requiredAuthorizationToken(request);
+		await requireAuthorRole(token);
 		const post = await userPostService(token).create(await readJson(request));
 		return Response.json({ post }, { status: 201 });
 	} catch (error) { return apiErrorResponse(error); }
@@ -80,11 +97,11 @@ export const POST: APIRoute = async ({ request }) => {
 
 export const PUT: APIRoute = async ({ request, url }) => {
 	try {
-		const token = authorizationToken(request);
-		if (!token) throw new AppError('Autenticación requerida.', 'UNAUTHENTICATED', 401);
+		const token = requiredAuthorizationToken(request);
 		const id = url.searchParams.get('id');
 		if (!id) return apiValidationResponse('Se requiere el identificador del artículo.');
 		if (!isPositiveBigIntId(id)) return apiValidationResponse('El identificador debe ser un entero positivo.');
+		await requireEditPermission(token, id);
 		const post = await userPostService(token).update(id, await readJson(request));
 		return Response.json({ post });
 	} catch (error) { return apiErrorResponse(error); }
@@ -92,11 +109,11 @@ export const PUT: APIRoute = async ({ request, url }) => {
 
 export const DELETE: APIRoute = async ({ request, url }) => {
 	try {
-		const token = authorizationToken(request);
-		if (!token) throw new AppError('Autenticación requerida.', 'UNAUTHENTICATED', 401);
+		const token = requiredAuthorizationToken(request);
 		const id = url.searchParams.get('id');
 		if (!id) return apiValidationResponse('Se requiere el identificador del artículo.');
 		if (!isPositiveBigIntId(id)) return apiValidationResponse('El identificador debe ser un entero positivo.');
+		await requireEditPermission(token, id);
 		await userPostService(token).delete(id);
 		return Response.json({ ok: true });
 	} catch (error) { return apiErrorResponse(error); }

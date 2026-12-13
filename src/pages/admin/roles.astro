@@ -1,0 +1,74 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Notice from '../../components/ui/Notice.astro';
+import '../../features/admin/styles/dashboard.css';
+export const prerender = false;
+---
+<Layout title="Roles y permisos">
+  <section class="admin-wrap"><div class="admin-top"><div><a href="/admin" class="edit-link">← Escritorio</a><span class="eyebrow">CONTROL DE ACCESO</span><h1>Roles y permisos<span>.</span></h1><p>Consulta los roles y asígnalos a usuarios con una cuenta activa.</p></div></div><Notice /><div id="roles-list" class="admin-tools"></div>
+    <section class="manager-panel"><h2>Asignar rol a usuario</h2><form id="assign-form" class="manager-form"><label>Usuario (correo)<select name="user_id" id="user-select" required><option value="">Cargando usuarios…</option></select></label><label>Rol<select name="role_id" id="role-select" required></select></label><button class="primary" type="submit" id="assign-button">Asignar rol</button></form><p class="manager-help">Se muestran las cuentas registradas con correo. La asignación se guarda con el identificador interno de la cuenta.</p></section>
+    <section class="manager-panel"><h2>Usuarios y roles asignados</h2><div id="assigned-users" class="posts-list"></div></section>
+  </section>
+</Layout>
+<script>
+  import { getCurrentSession } from '../../features/auth/auth.service';
+  import { browserRoleService } from '../../features/roles/compose';
+  import { errorMessage } from '../../core/errors';
+  const notice = document.getElementById('notice')!;
+  const say = (text: string, error = false) => { notice.textContent = text; notice.hidden = false; notice.classList.toggle('error', error); };
+  let accessToken = '';
+  async function loadAssignments() {
+    const response = await fetch('/api/user-roles', { headers: { Authorization: `Bearer ${accessToken}` } });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result?.error?.message ?? 'No se pudieron cargar las asignaciones.');
+    const container = document.getElementById('assigned-users')!; container.replaceChildren();
+    for (const user of result.users ?? []) {
+      const row = document.createElement('article'); row.className = 'post-row'; const info = document.createElement('div'); info.className = 'post-info';
+      const email = document.createElement('h3'); email.textContent = user.email; info.append(email);
+      const rolesContainer = document.createElement('div'); rolesContainer.className = 'assigned-role-list';
+      if (!user.roles.length) { const none = document.createElement('span'); none.className = 'manager-help'; none.textContent = 'Sin roles asignados'; rolesContainer.append(none); }
+      for (const role of user.roles) { const roleItem = document.createElement('span'); roleItem.className = 'assigned-role'; const label = document.createElement('span'); label.textContent = role.name; const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'text-button'; remove.textContent = 'Quitar'; remove.addEventListener('click', async () => { try { const query = new URLSearchParams({ user_id: user.user_id, role_id: String(role.id) }); const removed = await fetch(`/api/user-roles?${query}`, { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } }); const body = await removed.json(); if (!removed.ok) throw new Error(body?.error?.message ?? 'No se pudo quitar el rol.'); await loadAssignments(); say('Rol retirado.'); } catch (error) { say(errorMessage(error, 'No se pudo quitar el rol.'), true); } }); roleItem.append(label, remove); rolesContainer.append(roleItem); }
+      info.append(rolesContainer); row.append(info); container.append(row);
+    }
+    if (!container.childElementCount) container.textContent = 'No hay cuentas de usuario activas.';
+  }
+  try {
+    const { data } = await getCurrentSession();
+    if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin%2Froles');
+    else {
+      accessToken = data.session.access_token;
+      const service = browserRoleService();
+      const roles = await service.listRoles();
+      const list = document.getElementById('roles-list')!;
+      const select = document.getElementById('role-select') as HTMLSelectElement;
+      for (const role of roles) {
+        const card = document.createElement('article'); card.className = 'admin-tool role-card';
+        const body = document.createElement('span'); body.innerHTML = `<strong></strong><small></small>`;
+        body.querySelector('strong')!.textContent = role.name;
+        body.querySelector('small')!.textContent = `${role.slug}${role.description ? ` · ${role.description}` : ''}`;
+        card.append(body); list.append(card);
+        const option = document.createElement('option'); option.value = String(role.id); option.textContent = role.name; select.append(option);
+      }
+      const usersSelect = document.getElementById('user-select') as HTMLSelectElement;
+      const usersResponse = await fetch('/api/user-roles', { headers: { Authorization: `Bearer ${accessToken}` } });
+      const usersResult = await usersResponse.json();
+      if (!usersResponse.ok) throw new Error(usersResult?.error?.message ?? 'No se pudieron cargar los usuarios.');
+      const users = usersResult.users as Array<{ user_id: string; email: string }>;
+      usersSelect.replaceChildren();
+      const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = users.length ? 'Selecciona un usuario' : 'No hay usuarios disponibles'; usersSelect.append(placeholder);
+      for (const user of users) { const option = document.createElement('option'); option.value = user.user_id; option.textContent = user.email; usersSelect.append(option); }
+      (document.getElementById('assign-button') as HTMLButtonElement).disabled = !users.length;
+      await loadAssignments();
+      document.getElementById('assign-form')!.addEventListener('submit', async event => {
+        event.preventDefault(); const form = event.currentTarget as HTMLFormElement; const values = new FormData(form);
+        try { const response = await fetch('/api/user-roles', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: String(values.get('user_id')).trim(), role_id: Number(values.get('role_id')) }) }); const result = await response.json(); if (!response.ok) throw new Error(result?.error?.message ?? 'No se pudo asignar el rol.'); say('Rol asignado correctamente.'); form.reset(); await loadAssignments(); }
+        catch (error) { say(errorMessage(error, 'No se pudo asignar el rol.'), true); }
+      });
+    }
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
+    const message = errorMessage(error, 'No se pudieron cargar los roles.');
+    if (code === 'PGRST205' || code === '42P01') say('No se encuentra la tabla de roles en la base de datos. Aplica la migración 20261211000000_create_roles.sql.', true);
+    else say(`${message}${code ? ` (código ${code})` : ''}`, true);
+  }
+</script>

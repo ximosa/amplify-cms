@@ -1,4 +1,4 @@
-export type PostStatus = 'draft' | 'published';
+export type PostStatus = 'draft' | 'published' | 'scheduled' | 'archived' | 'review';
 
 export interface Post {
 	id: number | string;
@@ -7,12 +7,13 @@ export interface Post {
 	slug: string;
 	content: string | null;
 	status: PostStatus;
+	published_at: string | null;
 	created_at: string;
 	updated_at: string;
 	post_categories?: Array<{ categories?: Array<{ id?: number; name: string; slug?: string }> | null }>;
 }
 
-export interface PostSummary extends Pick<Post, 'id' | 'title' | 'slug' | 'status' | 'created_at' | 'updated_at'> {
+export interface PostSummary extends Pick<Post, 'id' | 'title' | 'slug' | 'status' | 'published_at' | 'created_at' | 'updated_at'> {
 	post_categories?: Post['post_categories'];
 }
 
@@ -28,6 +29,7 @@ export interface PostInput {
 	slug: string;
 	content: string | null;
 	status: PostStatus;
+	published_at?: string | null;
 	category_ids?: number[];
 }
 

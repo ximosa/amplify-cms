@@ -1,0 +1,134 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import EmptyState from '../../../components/ui/EmptyState.astro';
+import Notice from '../../../components/ui/Notice.astro';
+import '../../../features/admin/styles/dashboard.css';
+export const prerender = false;
+---
+<Layout title="Páginas">
+  <section class="admin-wrap">
+    <div class="admin-top">
+      <div>
+        <span class="eyebrow">PÁGINAS ESTÁTICAS</span>
+        <h1>Páginas<span>.</span></h1>
+        <p>Gestiona las páginas estáticas de tu sitio (Acerca de, Contacto, etc.).</p>
+      </div>
+      <div id="account" class="account" hidden>
+        <span id="user-email"></span>
+        <button id="signout" type="button" class="text-button">Cerrar sesión</button>
+      </div>
+    </div>
+    <Notice />
+    <div id="session-loading" class="session-loading" role="status" aria-live="polite">
+      <span class="loading-dot" aria-hidden="true">✳</span>
+      <span>Comprobando sesión…</span>
+    </div>
+    <div id="dashboard" hidden>
+      <div class="dash-heading">
+        <div>
+          <span class="eyebrow">BIBLIOTECA</span>
+          <h2>Tus páginas</h2>
+        </div>
+        <a class="primary new-post" href="/admin/pages/new">Crear una página <span>＋</span></a>
+      </div>
+      <div id="pages-list" class="posts-list"></div>
+    </div>
+    <template id="empty-page-template"><EmptyState title="Aún no hay páginas" description="Crea tu primera página estática desde el botón de arriba." /></template>
+  </section>
+</Layout>
+<script>
+  import { getCurrentSession, signOut } from '../../../features/auth/auth.service';
+  import { browserContentTypeService } from '../../../features/content/types/compose';
+  import { errorMessage } from '../../../core/errors';
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const loadingView = $('session-loading');
+  const dashboard = $('dashboard');
+  const notice = $('notice');
+  const account = $('account');
+
+  const PAGES_TYPE_SLUG = 'pages';
+  let pagesTypeId: number | null = null;
+
+  function showError(text: string) {
+    notice.textContent = text;
+    notice.hidden = false;
+    notice.classList.add('error');
+  }
+
+  async function loadPagesType() {
+    const types = await browserContentTypeService().listContentTypes();
+    const pages = types.find(t => t.slug === PAGES_TYPE_SLUG);
+    return pages ? pages.id : null;
+  }
+
+  async function loadDashboard() {
+    try {
+      const { data, error } = await getCurrentSession();
+      if (error) throw error;
+      if (!data.session) {
+        window.location.replace('/admin/acceso?next=%2Fadmin%2Fpages');
+        return;
+      }
+
+      const session = data.session;
+      $('user-email').textContent = session.user.email ?? 'Sesión iniciada';
+      pagesTypeId = await loadPagesType();
+      if (!pagesTypeId) {
+        showError('No se encontró el tipo de contenido "pages".');
+        return;
+      }
+
+      const entries = await browserContentTypeService().listEntries(pagesTypeId);
+      loadingView.hidden = true;
+      account.hidden = false;
+      dashboard.hidden = false;
+
+      const list = $('pages-list');
+      list.replaceChildren();
+      if (!entries.length) {
+        const template = $('empty-page-template') as HTMLTemplateElement;
+        list.append(template.content.cloneNode(true));
+        return;
+      }
+
+      for (const entry of entries) {
+        const row = document.createElement('article');
+        row.className = 'post-row';
+        const info = document.createElement('div');
+        info.className = 'post-info';
+        const heading = document.createElement('h3');
+        heading.textContent = entry.title;
+        const slug = document.createElement('span');
+        slug.textContent = `/pages/${entry.slug}`;
+        info.append(heading, slug);
+        const badge = document.createElement('span');
+        badge.className = `badge ${entry.status}`;
+        badge.textContent = entry.status === 'published' ? 'Publicado' : entry.status === 'draft' ? 'Borrador' : entry.status;
+        const edit = document.createElement('a');
+        edit.className = 'edit-link';
+        edit.href = `/admin/pages/${entry.id}/edit`;
+        edit.textContent = 'Editar →';
+        row.append(info, badge, edit);
+        list.append(row);
+      }
+    } catch (e) {
+      loadingView.hidden = true;
+      showError(errorMessage(e, 'No se pudo conectar con el backend.'));
+    }
+  }
+
+  const signoutBtn = $('signout') as HTMLButtonElement;
+  signoutBtn.addEventListener('click', async () => {
+    signoutBtn.disabled = true;
+    try {
+      await signOut();
+      window.location.replace('/admin/acceso');
+    } catch (e) {
+      signoutBtn.disabled = false;
+      showError(errorMessage(e, 'No se pudo cerrar la sesión.'));
+    }
+  });
+
+  await loadDashboard();
+</script>

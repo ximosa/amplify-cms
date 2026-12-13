@@ -1,0 +1,72 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Notice from '../../../components/ui/Notice.astro';
+import EditorToolbar from '../../../features/content/editor/EditorToolbar.astro';
+import '../../../features/admin/styles/post-editor.css';
+export const prerender = false;
+---
+<Layout title="Nueva página">
+  <section class="editor-wrap"><a class="back" href="/admin/pages">← <span>Volver a páginas</span></a><div class="editor-head"><div><span class="eyebrow">NUEVA PÁGINA</span><h1>Crear página<span>.</span></h1></div><span class="private-note">✳ Las páginas son contenido estático independiente de los artículos.</span></div><Notice />
+    <form id="editor-form" class="editor-form" hidden><label for="title">Título</label><input id="title" name="title" placeholder="Acerca de nosotros" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/pages/</span><input id="slug" name="slug" placeholder="acerca-de" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-actions"><a href="/admin/pages">Cancelar</a><button type="submit" class="primary">Guardar página <span>↗</span></button></div></form>
+  </section>
+</Layout>
+<script>
+  import { guardAdminSession } from '../../../features/auth/auth.service';
+  import { browserContentTypeService } from '../../../features/content/types/compose';
+  import { getBrowserBackend } from '../../../services/backend/browser';
+  import { createRichEditor } from '../../../features/content/editor/rich-editor';
+  import { stableMediaHtml } from '../../../features/content/media/media.service';
+  import { errorMessage } from '../../../core/errors';
+
+  async function initialize() {
+    const notice = document.getElementById('notice')!;
+    const showError = (text: string) => { notice.textContent = text; notice.hidden = false; notice.classList.add('error'); };
+    try {
+      if (!(await guardAdminSession())) return;
+      const form = document.getElementById('editor-form') as HTMLFormElement, title = document.getElementById('title') as HTMLInputElement, slug = document.getElementById('slug') as HTMLInputElement;
+      const pagesType = await browserContentTypeService().findContentTypeBySlug('pages');
+      if (!pagesType) { showError('No se encontró el tipo de contenido "pages".'); return; }
+      const makeSlug = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+      title.addEventListener('input', () => { if (!slug.dataset.touched) slug.value = makeSlug(title.value); });
+      slug.addEventListener('input', () => { slug.dataset.touched = '1'; });
+      form.hidden = false;
+      const editor = createRichEditor(document.getElementById('content-editor')!, document.getElementById('editor-toolbar')!);
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+        let pageWasCreated = false;
+        submit.disabled = true;
+        notice.hidden = true;
+        try {
+          const createdPage = await browserContentTypeService().createEntry({
+            content_type_id: pagesType.id,
+            title: title.value.trim(),
+            slug: slug.value.trim(),
+            status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
+            data: { content: stableMediaHtml(editor.getHTML()) },
+          });
+          pageWasCreated = true;
+          const backend = getBrowserBackend();
+          const { data: menuItems, error: menuReadError } = await backend.from('site_navigation').select('position');
+          if (menuReadError) {
+            submit.disabled = true;
+            showError(`La página se guardó, pero no se pudo añadir al menú: ${menuReadError.message}`);
+            return;
+          }
+          const position = (menuItems ?? []).reduce((max, item) => Math.max(max, item.position), -1) + 1;
+          const { error: menuInsertError } = await backend.from('site_navigation').insert({ page_entry_id: createdPage.id, position });
+          if (menuInsertError) {
+            submit.disabled = true;
+            showError(`La página se guardó, pero no se añadió al menú: ${menuInsertError.message}`);
+            return;
+          }
+          location.href = '/admin/menu?added=1';
+        } catch (e) { showError(errorMessage(e, 'No se pudo guardar la página.')); }
+        finally { if (!pageWasCreated) submit.disabled = false; }
+      });
+    } catch (e) {
+      showError(errorMessage(e, 'No se pudo preparar el editor.'));
+    }
+  }
+  await initialize();
+</script>

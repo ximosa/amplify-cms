@@ -81,6 +81,7 @@ export function registerPostsTests(load) {
 				slug: 'mi-primer-articulo',
 				content: '<p>Hola</p>',
 				status: 'published',
+				published_at: null,
 				category_ids: [2, 1],
 			});
 		});
@@ -89,7 +90,7 @@ export function registerPostsTests(load) {
 			const { parsePostInput, parsePostUpdate } = await load('/src/features/content/posts/post.validation.ts');
 			assert.throws(() => parsePostInput({ title: '', slug: 'ok' }), { code: 'INVALID_TITLE' });
 			assert.throws(() => parsePostInput({ title: 'Hola', slug: 'Con Espacios' }), { code: 'INVALID_SLUG' });
-			assert.throws(() => parsePostInput({ title: 'Hola', slug: 'hola', status: 'archived' }), { code: 'INVALID_STATUS' });
+			assert.throws(() => parsePostInput({ title: 'Hola', slug: 'hola', status: 'invalido' }), { code: 'INVALID_STATUS' });
 			assert.throws(() => parsePostInput({ title: 'Hola', slug: 'hola', category_ids: [0] }), { code: 'INVALID_CATEGORIES' });
 			assert.throws(() => parsePostUpdate({}), { code: 'EMPTY_UPDATE' });
 		});

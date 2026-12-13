@@ -1,6 +1,5 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import EmptyState from '../../components/ui/EmptyState.astro';
 import Notice from '../../components/ui/Notice.astro';
 import '../../features/admin/styles/dashboard.css';
 export const prerender = false;
@@ -8,112 +7,67 @@ export const prerender = false;
 <Layout title="Escritorio">
   <section class="admin-wrap">
     <div class="admin-top">
-      <div>
-        <span class="eyebrow">TU ESPACIO DE TRABAJO</span>
-        <h1>Escritorio<span>.</span></h1>
-        <p>Las buenas ideas empiezan en una página en blanco.</p>
-      </div>
-      <div id="account" class="account" hidden>
-        <span id="user-email"></span>
-        <button id="signout" type="button" class="text-button">Cerrar sesión</button>
-      </div>
+      <div><span class="eyebrow">TU ESPACIO DE TRABAJO</span><h1>Escritorio<span>.</span></h1><p>Administra publicaciones, páginas y la configuración del sitio.</p></div>
+      <div id="account" class="account" hidden><span id="user-email"></span><button id="signout" type="button" class="text-button">Cerrar sesión</button></div>
     </div>
     <Notice />
-    <div id="session-loading" class="session-loading" role="status" aria-live="polite">
-      <span class="loading-dot" aria-hidden="true">✳</span>
-      <span>Comprobando sesión…</span>
-    </div>
-    <div id="dashboard" hidden>
-      <div class="dash-heading">
-        <div>
-          <span class="eyebrow">BIBLIOTECA</span>
-          <h2>Tus artículos</h2>
-        </div>
-        <a class="primary new-post" href="/admin/posts/new">Escribir un artículo <span>＋</span></a>
-      </div>
-      <div id="posts-list" class="posts-list"></div>
-    </div>
-    <template id="empty-post-template"><EmptyState title="Tu primera historia te espera" description="Empieza con una idea y conviértela en artículo." /></template>
+    <div id="session-loading" class="session-loading" role="status" aria-live="polite"><span class="loading-dot" aria-hidden="true">✳</span><span>Comprobando sesión…</span></div>
+    <main id="dashboard" hidden>
+      <div class="dash-heading"><div><span class="eyebrow">GESTIÓN DEL SITIO</span><h2>¿Qué quieres administrar?</h2></div></div>
+      <nav class="admin-tools" aria-label="Herramientas de administración">
+        <a class="admin-tool" href="/admin/posts"><span class="tool-icon">＋</span><span><strong>Artículos</strong><small>Ver tus artículos y crear publicaciones</small></span><span class="tool-arrow">→</span></a>
+        <a class="admin-tool" href="/admin/categories"><span class="tool-icon">◈</span><span><strong>Categorías</strong><small>Ver las categorías de los artículos</small></span><span class="tool-arrow">→</span></a>
+        <a class="admin-tool" href="/admin/menu"><span class="tool-icon">☷</span><span><strong>Menú del header</strong><small>Elegir y ordenar las páginas del menú</small></span><span class="tool-arrow">→</span></a>
+        <a class="admin-tool" href="/admin/pages"><span class="tool-icon">▤</span><span><strong>Páginas</strong><small>Gestionar páginas estáticas</small></span><span class="tool-arrow">→</span></a>
+        <a class="admin-tool" href="/admin/content-types"><span class="tool-icon">◇</span><span><strong>Tipos de contenido</strong><small>Configurar tipos y campos personalizados</small></span><span class="tool-arrow">→</span></a>
+        <a class="admin-tool" href="/admin/roles"><span class="tool-icon">♙</span><span><strong>Roles y permisos</strong><small>Gestionar roles y asignaciones</small></span><span class="tool-arrow">→</span></a>
+        <a class="admin-tool" href="/admin/tags"><span class="tool-icon">#</span><span><strong>Etiquetas</strong><small>Organizar artículos por temas</small></span><span class="tool-arrow">→</span></a>
+        <a class="admin-tool" href="/admin/posts/new"><span class="tool-icon">◷</span><span><strong>Flujo de publicación</strong><small>Elegir borrador, revisión o publicación</small></span><span class="tool-arrow">→</span></a>
+      </nav>
+      <section class="dashboard-articles"><div class="dash-heading"><div><span class="eyebrow">BIBLIOTECA</span><h2>Tus artículos</h2></div><a class="primary new-post" href="/admin/posts/new">Escribir un artículo ＋</a></div><div id="posts-list" class="posts-list"></div></section>
+    </main>
   </section>
 </Layout>
 <script>
   import { getCurrentSession, signOut } from '../../features/auth/auth.service';
   import { browserPostService } from '../../features/content/posts/compose';
   import { errorMessage } from '../../core/errors';
-
   const $ = (id: string) => document.getElementById(id)!;
-  const loadingView = $('session-loading');
-  const dashboard = $('dashboard');
+  const loading = $('session-loading');
   const notice = $('notice');
-  const account = $('account');
-
-  function showError(text: string) {
-    notice.textContent = text;
-    notice.hidden = false;
-    notice.classList.add('error');
-  }
-
-  async function loadDashboard() {
+  const showError = (message: string) => { notice.textContent = message; notice.hidden = false; notice.classList.add('error'); };
+  try {
+    const { data, error } = await getCurrentSession();
+    if (error) throw error;
+    if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin');
+    else {
+      $('user-email').textContent = data.session.user.email ?? 'Sesión iniciada';
+      loading.hidden = true;
+      $('account').hidden = false;
+      $('dashboard').hidden = false;
+      void loadPosts(data.session.user.id);
+    }
+  } catch (error) { loading.hidden = true; showError(errorMessage(error, 'No se pudo comprobar la sesión.')); }
+  async function loadPosts(userId: string) {
+    const list = $('posts-list');
     try {
-      const { data, error } = await getCurrentSession();
-      if (error) throw error;
-      if (!data.session) {
-        window.location.replace('/admin/acceso?next=%2Fadmin');
-        return;
-      }
-
-      const session = data.session;
-      $('user-email').textContent = session.user.email ?? 'Sesión iniciada';
-      const posts = await browserPostService().listVisibleToCurrentUser(session.user.id);
-      loadingView.hidden = true;
-      account.hidden = false;
-      dashboard.hidden = false;
-
-      const list = $('posts-list');
-      list.replaceChildren();
-      if (!posts.length) {
-        list.append(($('empty-post-template') as HTMLTemplateElement).content.cloneNode(true));
-        return;
-      }
-
+      const posts = await browserPostService().listVisibleToCurrentUser(userId);
+      if (!posts.length) { list.textContent = 'Todavía no hay artículos.'; return; }
       for (const post of posts) {
-        const row = document.createElement('article');
-        row.className = 'post-row';
-        const info = document.createElement('div');
-        info.className = 'post-info';
-        const heading = document.createElement('h3');
-        heading.textContent = post.title;
-        const slug = document.createElement('span');
-        slug.textContent = `/${post.slug}`;
-        info.append(heading, slug);
-        const badge = document.createElement('span');
-        badge.className = `badge ${post.status}`;
-        badge.textContent = post.status === 'published' ? 'Publicado' : 'Borrador';
-        const edit = document.createElement('a');
-        edit.className = 'edit-link';
-        edit.href = `/admin/posts/${post.id}/edit`;
-        edit.textContent = 'Editar →';
-        row.append(info, badge, edit);
-        list.append(row);
+        const row = document.createElement('article'); row.className = 'post-row';
+        const info = document.createElement('div'); info.className = 'post-info';
+        const title = document.createElement('h3'); title.textContent = post.title;
+        const slug = document.createElement('span'); slug.textContent = `/${post.slug}`; info.append(title, slug);
+        const badge = document.createElement('span'); badge.className = `badge ${post.status}`; badge.textContent = post.status === 'published' ? 'Publicado' : post.status;
+        const edit = document.createElement('a'); edit.className = 'edit-link'; edit.href = `/admin/posts/${post.id}/edit`; edit.textContent = 'Editar →';
+        row.append(info, badge, edit); list.append(row);
       }
-    } catch (e) {
-      loadingView.hidden = true;
-      showError(errorMessage(e, 'No se pudo conectar con el backend.'));
-    }
+    } catch { list.textContent = 'No se pudieron cargar los artículos. Comprueba las políticas de acceso.'; }
   }
-
   $('signout').addEventListener('click', async () => {
-    const signoutBtn = $('signout') as HTMLButtonElement;
-    signoutBtn.disabled = true;
-    try {
-      await signOut();
-      window.location.replace('/admin/acceso');
-    } catch (e) {
-      signoutBtn.disabled = false;
-      showError(errorMessage(e, 'No se pudo cerrar la sesión.'));
-    }
+    const button = $('signout') as HTMLButtonElement;
+    button.disabled = true;
+    try { await signOut(); window.location.replace('/admin/acceso'); }
+    catch (error) { button.disabled = false; showError(errorMessage(error, 'No se pudo cerrar la sesión.')); }
   });
-
-  await loadDashboard();
 </script>
-

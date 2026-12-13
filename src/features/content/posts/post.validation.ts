@@ -12,14 +12,34 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 function parseStatus(value: unknown): PostStatus {
-	if (value !== 'draft' && value !== 'published') {
-		throw new AppError('El estado debe ser draft o published.', 'INVALID_STATUS', 400);
+	if (value !== 'draft' && value !== 'published' && value !== 'scheduled' && value !== 'archived' && value !== 'review') {
+		throw new AppError('El estado debe ser draft, published, scheduled, archived o review.', 'INVALID_STATUS', 400);
+	}
+	return value;
+}
+
+function parsePublishedAt(value: unknown, status: PostStatus): string | null {
+	if (value === undefined || value === null) {
+		if (status === 'scheduled') {
+			throw new AppError('Cuando el estado es scheduled, published_at es obligatorio.', 'INVALID_PUBLISHED_AT', 400);
+		}
+		return null;
+	}
+	if (typeof value !== 'string') {
+		throw new AppError('published_at debe ser una fecha válida (ISO 8601).', 'INVALID_PUBLISHED_AT', 400);
+	}
+	const parsed = new Date(value);
+	if (isNaN(parsed.getTime())) {
+		throw new AppError('published_at debe ser una fecha válida (ISO 8601).', 'INVALID_PUBLISHED_AT', 400);
+	}
+	if (status === 'scheduled' && parsed <= new Date()) {
+		throw new AppError('La fecha de publicación programada debe ser futura.', 'INVALID_PUBLISHED_AT', 400);
 	}
 	return value;
 }
 
 function parseCategoryIds(value: unknown): number[] {
-	if (!Array.isArray(value) || value.some(id => !Number.isSafeInteger(id) || Number(id) <= 0)) {
+	if (!Array.isArray(value) || value.some((id: unknown) => !Number.isSafeInteger(id as number) || Number(id) <= 0)) {
 		throw new AppError('Las categorías deben ser una lista de identificadores válidos.', 'INVALID_CATEGORIES', 400);
 	}
 	return [...new Set(value as number[])];
@@ -35,11 +55,13 @@ export function parsePostInput(value: unknown): PostInput {
 	if (content !== null && (typeof content !== 'string' || new TextEncoder().encode(content).byteLength > contentLimit)) {
 		throw new AppError('El contenido no puede superar los 5 MB.', 'CONTENT_TOO_LARGE', 400);
 	}
+	const status = input.status === undefined ? 'draft' : parseStatus(input.status);
 	return {
 		title,
 		slug,
 		content,
-		status: input.status === undefined ? 'draft' : parseStatus(input.status),
+		status,
+		published_at: parsePublishedAt(input.published_at, status),
 		...(input.category_ids === undefined ? {} : { category_ids: parseCategoryIds(input.category_ids) }),
 	};
 }
@@ -67,6 +89,10 @@ export function parsePostUpdate(value: unknown): PostUpdate {
 		update.content = input.content;
 	}
 	if ('status' in input) update.status = parseStatus(input.status);
+	if ('published_at' in input) {
+		const statusForValidation = update.status ?? input.status;
+		update.published_at = parsePublishedAt(input.published_at, statusForValidation as PostStatus);
+	}
 	if ('category_ids' in input) update.category_ids = parseCategoryIds(input.category_ids);
 	if (!Object.keys(update).length) throw new AppError('No hay campos válidos para actualizar.', 'EMPTY_UPDATE', 400);
 	return update;

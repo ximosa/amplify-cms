@@ -9,37 +9,48 @@ export function createAmplifyPostsRepository(client: Client): PostsRepository {
 	return {
 		async listPublished() {
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,content,status,created_at,updated_at,post_categories(categories(id,name,slug))')
-				.eq('status', 'published').order('created_at', { ascending: false });
+				.select('id,title,slug,content,status,published_at,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.eq('status', 'published')
+				.or('published_at.is.null,published_at.lte.now()')
+				.order('published_at', { ascending: false })
+				.order('created_at', { ascending: false });
 			if (error) throw normalizeBackendError(error);
 			return (data ?? []) as Post[];
 		},
 		async listPublishedPage(page, pageSize) {
 			const offset = (page - 1) * pageSize;
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,status,created_at,updated_at,post_categories(categories(id,name,slug))')
-				.eq('status', 'published').order('created_at', { ascending: false }).order('id', { ascending: false })
+				.select('id,title,slug,status,published_at,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.eq('status', 'published')
+				.or('published_at.is.null,published_at.lte.now()')
+				.order('published_at', { ascending: false })
+				.order('created_at', { ascending: false })
+				.order('id', { ascending: false })
 				.range(offset, offset + pageSize);
 			if (error) throw normalizeBackendError(error);
 			return toPostListPage(data ?? [], page, pageSize);
 		},
 		async findPublishedBySlug(slug) {
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,content,status,created_at,updated_at,post_categories(categories(id,name,slug))')
-				.eq('slug', slug).eq('status', 'published').maybeSingle();
+				.select('id,title,slug,content,status,published_at,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.eq('slug', slug).eq('status', 'published')
+				.or('published_at.is.null,published_at.lte.now()')
+				.maybeSingle();
 			if (error) throw normalizeBackendError(error);
 			return data as Post | null;
 		},
 		async findPublishedById(id) {
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,content,status,created_at,updated_at,post_categories(categories(id,name,slug))')
-				.eq('id', id).eq('status', 'published').maybeSingle();
+				.select('id,title,slug,content,status,published_at,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.eq('id', id).eq('status', 'published')
+				.or('published_at.is.null,published_at.lte.now()')
+				.maybeSingle();
 			if (error) throw normalizeBackendError(error);
 			return data as Post | null;
 		},
 		async listReadable() {
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,content,status,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.select('id,title,slug,content,status,published_at,created_at,updated_at,post_categories(categories(id,name,slug))')
 				.order('created_at', { ascending: false });
 			if (error) throw normalizeBackendError(error);
 			return (data ?? []) as Post[];
@@ -47,7 +58,7 @@ export function createAmplifyPostsRepository(client: Client): PostsRepository {
 		async listReadablePage(page, pageSize) {
 			const offset = (page - 1) * pageSize;
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,status,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.select('id,title,slug,status,published_at,created_at,updated_at,post_categories(categories(id,name,slug))')
 				.order('created_at', { ascending: false }).order('id', { ascending: false })
 				.range(offset, offset + pageSize);
 			if (error) throw normalizeBackendError(error);
@@ -55,21 +66,21 @@ export function createAmplifyPostsRepository(client: Client): PostsRepository {
 		},
 		async findReadableById(id) {
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,content,status,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.select('id,title,slug,content,status,published_at,created_at,updated_at,post_categories(categories(id,name,slug))')
 				.eq('id', id).maybeSingle();
 			if (error) throw normalizeBackendError(error);
 			return data as Post | null;
 		},
 		async findReadableBySlug(slug) {
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,content,status,created_at,updated_at,post_categories(categories(id,name,slug))')
+				.select('id,title,slug,content,status,published_at,created_at,updated_at,post_categories(categories(id,name,slug))')
 				.eq('slug', slug).maybeSingle();
 			if (error) throw normalizeBackendError(error);
 			return data as Post | null;
 		},
 		async listVisibleToCurrentUser(authorId) {
 			let query = client.from('posts')
-				.select('id,title,slug,status,updated_at');
+				.select('id,title,slug,status,published_at,updated_at');
 			if (authorId) query = query.eq('author_id', authorId);
 			const { data, error } = await query.order('updated_at', { ascending: false });
 			if (error) throw normalizeBackendError(error);
@@ -77,7 +88,7 @@ export function createAmplifyPostsRepository(client: Client): PostsRepository {
 		},
 		async findEditableById(id) {
 			const { data, error } = await client.from('posts')
-				.select('id,title,slug,content,status,created_at,updated_at').eq('id', id).maybeSingle();
+				.select('id,title,slug,content,status,published_at,created_at,updated_at').eq('id', id).maybeSingle();
 			if (error) throw normalizeBackendError(error);
 			return data as Post | null;
 		},

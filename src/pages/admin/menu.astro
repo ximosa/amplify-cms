@@ -1,0 +1,91 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Notice from '../../components/ui/Notice.astro';
+import '../../features/admin/styles/dashboard.css';
+export const prerender = false;
+---
+<Layout title="Menú del header">
+  <section class="admin-wrap">
+    <div class="admin-top"><div><a href="/admin" class="edit-link">← Escritorio</a><span class="eyebrow">NAVEGACIÓN DEL SITIO</span><h1>Menú del header<span>.</span></h1><p>Elige páginas y cambia su orden. Los borradores aparecerán en el header cuando se publiquen.</p></div></div>
+    <Notice />
+    <section class="manager-panel"><h2>Páginas publicadas</h2><div id="available-pages" class="menu-page-options"></div><button id="add-pages" class="primary" type="button">Añadir seleccionadas</button></section>
+    <section class="manager-panel"><h2>Elementos del menú</h2><p class="manager-help">Los enlaces fijos a Lecturas y Escritorio permanecen en el header.</p><div id="menu-items" class="posts-list"></div></section>
+  </section>
+</Layout>
+<script>
+  import { getCurrentSession } from '../../features/auth/auth.service';
+  import { browserContentTypeService } from '../../features/content/types/compose';
+  import { getBrowserBackend } from '../../services/backend/browser';
+  import { errorMessage } from '../../core/errors';
+
+  const notice = document.getElementById('notice')!;
+  const backend = getBrowserBackend();
+  const showNotice = (message: string, error = false) => { notice.textContent = message; notice.hidden = false; notice.classList.toggle('error', error); };
+  let menuPages: Array<{ id: number; title: string; slug: string; status: string }> = [];
+
+  async function loadMenu() {
+    const { data: selected, error } = await backend.from('site_navigation').select('id,page_entry_id,position').order('position', { ascending: true });
+    if (error) throw error;
+    const pageById = new Map(menuPages.map(page => [page.id, page]));
+    const container = document.getElementById('menu-items')!; container.replaceChildren();
+    for (const [index, item] of (selected ?? []).entries()) {
+      const page = pageById.get(item.page_entry_id);
+      if (!page) continue;
+      const row = document.createElement('article'); row.className = 'post-row menu-row'; row.dataset.rowId = String(item.id);
+      const text = document.createElement('div'); text.className = 'post-info'; const title = document.createElement('h3'); title.textContent = page.title; const href = document.createElement('span'); href.textContent = `/pages/${page.slug} · ${page.status === 'published' ? 'Publicada' : page.status}`; text.append(title, href);
+      const actions = document.createElement('div'); actions.className = 'menu-actions';
+      for (const [label, delta, disabled] of [['Subir', -1, index === 0], ['Bajar', 1, index === selected.length - 1]] as const) { const button = document.createElement('button'); button.type = 'button'; button.className = 'text-button'; button.textContent = label; button.disabled = disabled; button.addEventListener('click', () => reorder(item.id, delta)); actions.append(button); }
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'text-button'; remove.textContent = 'Quitar'; remove.addEventListener('click', () => removeItem(item.id)); actions.append(remove); row.append(text, actions); container.append(row);
+    }
+    if (!container.childElementCount) container.textContent = 'Todavía no has añadido páginas al menú.';
+  }
+
+  async function persistOrder(rows: HTMLElement[]) {
+    for (const [position, row] of rows.entries()) {
+      const { error } = await backend.from('site_navigation').update({ position }).eq('id', Number(row.dataset.rowId));
+      if (error) throw error;
+    }
+    await loadMenu();
+  }
+
+  async function reorder(id: number, delta: number) {
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('.menu-row'));
+    const index = rows.findIndex(row => Number(row.dataset.rowId) === id); const next = index + delta;
+    if (next < 0 || next >= rows.length) return;
+    [rows[index], rows[next]] = [rows[next], rows[index]];
+    try { await persistOrder(rows); } catch (error) { showNotice(errorMessage(error, 'No se pudo ordenar el menú.'), true); }
+  }
+
+  async function removeItem(id: number) {
+    const { error } = await backend.from('site_navigation').delete().eq('id', id);
+    if (error) { showNotice(errorMessage(error, 'No se pudo quitar la página.'), true); return; }
+    await loadMenu(); showNotice('Página quitada del menú.');
+  }
+
+  try {
+    const { data: session } = await getCurrentSession();
+    if (!session.session) window.location.replace('/admin/acceso?next=%2Fadmin%2Fmenu');
+    else {
+      const pagesType = await browserContentTypeService().findContentTypeBySlug('pages');
+      const entries = pagesType ? await browserContentTypeService().listEntries(pagesType.id) : [];
+      menuPages = entries.filter(entry => entry.status !== 'archived').map(entry => ({ id: entry.id, title: entry.title, slug: entry.slug, status: entry.status }));
+      const options = document.getElementById('available-pages')!;
+      if (!menuPages.length) options.textContent = 'Todavía no has creado páginas.';
+      for (const page of menuPages) { const label = document.createElement('label'); label.className = 'menu-page-option'; const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.value = String(page.id); const title = document.createElement('span'); title.textContent = page.title; const slug = document.createElement('small'); slug.textContent = `/pages/${page.slug} · ${page.status === 'published' ? 'Publicada' : page.status}`; label.append(checkbox, title, slug); options.append(label); }
+      await loadMenu();
+    }
+  } catch (error) { showNotice(errorMessage(error, 'No se pudo cargar el menú.'), true); }
+
+  document.getElementById('add-pages')!.addEventListener('click', async () => {
+    const selected = Array.from(document.querySelectorAll<HTMLInputElement>('#available-pages input:checked'));
+    if (!selected.length) { showNotice('Selecciona al menos una página.', true); return; }
+    const current = await backend.from('site_navigation').select('page_entry_id,position').order('position', { ascending: true });
+    if (current.error) { showNotice(errorMessage(current.error, 'No se pudo leer el menú.'), true); return; }
+    const currentIds = new Set((current.data ?? []).map(item => item.page_entry_id)); let position = (current.data ?? []).reduce((max, item) => Math.max(max, item.position), -1) + 1;
+    const payload = selected.filter(input => !currentIds.has(Number(input.value))).map(input => ({ page_entry_id: Number(input.value), position: position++ }));
+    if (!payload.length) { showNotice('Las páginas seleccionadas ya están en el menú.'); return; }
+    const { error } = await backend.from('site_navigation').insert(payload);
+    if (error) { showNotice(errorMessage(error, 'No se pudieron añadir las páginas.'), true); return; }
+    selected.forEach(input => { input.checked = false; }); await loadMenu(); showNotice('Páginas añadidas al menú.');
+  });
+</script>

@@ -1,0 +1,28 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Notice from '../../components/ui/Notice.astro';
+import '../../features/admin/styles/dashboard.css';
+export const prerender = false;
+---
+<Layout title="Etiquetas">
+  <section class="admin-wrap"><div class="admin-top"><div><a href="/admin" class="edit-link">← Escritorio</a><span class="eyebrow">ORGANIZACIÓN DEL CONTENIDO</span><h1>Etiquetas<span>.</span></h1><p>Crea y elimina etiquetas para clasificar el contenido.</p></div></div><Notice />
+    <div class="dash-heading"><h2>Etiquetas existentes</h2></div><div id="tags-list" class="posts-list"></div>
+    <section class="manager-panel"><h2>Nueva etiqueta</h2><form id="tag-form" class="manager-form"><label>Nombre<input name="name" required maxlength="60" /></label><label>Slug<input name="slug" required pattern="[a-z0-9-]+" placeholder="mi-etiqueta" /></label><label>Tipo de contenido<select name="content_type_id" id="type-select" required></select></label><button class="primary" type="submit">Crear etiqueta</button></form></section>
+  </section>
+</Layout>
+<script>
+  import { getCurrentSession } from '../../features/auth/auth.service';
+  import { getBrowserBackend } from '../../services/backend/browser';
+  import { browserContentTypeService } from '../../features/content/types/compose';
+  import { errorMessage } from '../../core/errors';
+  const notice = document.getElementById('notice')!; const backend = getBrowserBackend();
+  const say = (text: string, error = false) => { notice.textContent = text; notice.hidden = false; notice.classList.toggle('error', error); };
+  async function render() {
+    const { data, error } = await backend.from('tags').select('id,name,slug,content_type_id').order('name'); if (error) throw error;
+    const list = document.getElementById('tags-list')!; list.replaceChildren();
+    for (const tag of data ?? []) { const row = document.createElement('article'); row.className = 'post-row'; const info = document.createElement('div'); info.className = 'post-info'; const title = document.createElement('h3'); title.textContent = tag.name; const slug = document.createElement('span'); slug.textContent = `/${tag.slug}`; info.append(title, slug); const button = document.createElement('button'); button.className = 'text-button'; button.textContent = 'Eliminar'; button.addEventListener('click', async () => { try { const result = await backend.from('tags').delete().eq('id', tag.id); if (result.error) throw result.error; await render(); say('Etiqueta eliminada.'); } catch (error) { say(errorMessage(error, 'No se pudo eliminar.'), true); } }); row.append(info, button); list.append(row); }
+  }
+  try { const { data } = await getCurrentSession(); if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin%2Ftags'); else { const types = await browserContentTypeService().listContentTypes(); const select = document.getElementById('type-select') as HTMLSelectElement; for (const type of types) { const option = document.createElement('option'); option.value = String(type.id); option.textContent = type.name; select.append(option); } await render(); } }
+  catch (error) { say(errorMessage(error, 'No se pudieron cargar las etiquetas.'), true); }
+  document.getElementById('tag-form')!.addEventListener('submit', async event => { event.preventDefault(); const form = event.currentTarget as HTMLFormElement; const values = new FormData(form); try { const result = await backend.from('tags').insert({ name: String(values.get('name')).trim(), slug: String(values.get('slug')).trim(), content_type_id: Number(values.get('content_type_id')) }); if (result.error) throw result.error; form.reset(); await render(); say('Etiqueta creada.'); } catch (error) { say(errorMessage(error, 'No se pudo crear la etiqueta.'), true); } });
+</script>

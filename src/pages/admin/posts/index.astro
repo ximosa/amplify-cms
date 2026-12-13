@@ -1,0 +1,30 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Notice from '../../../components/ui/Notice.astro';
+import '../../../features/admin/styles/dashboard.css';
+export const prerender = false;
+---
+<Layout title="Mis artículos">
+  <section class="admin-wrap"><div class="admin-top"><div><a href="/admin" class="edit-link">← Escritorio</a><span class="eyebrow">BIBLIOTECA PERSONAL</span><h1>Mis artículos<span>.</span></h1><p>Artículos creados por tu cuenta.</p></div><a class="primary new-post" href="/admin/posts/new">Escribir un artículo ＋</a></div><Notice /><div id="session-loading" class="session-loading" role="status">Cargando tus artículos…</div><div id="posts-list" class="posts-list"></div></section>
+</Layout>
+<script>
+  import { getCurrentSession } from '../../../features/auth/auth.service';
+  import { browserPostService } from '../../../features/content/posts/compose';
+  import { errorMessage } from '../../../core/errors';
+  const notice = document.getElementById('notice')!; const list = document.getElementById('posts-list')!;
+  try {
+    const { data } = await getCurrentSession();
+    if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin%2Fposts');
+    else {
+      const posts = await browserPostService().listVisibleToCurrentUser(data.session.user.id);
+      document.getElementById('session-loading')!.hidden = true;
+      if (!posts.length) list.textContent = 'Todavía no has creado artículos.';
+      for (const post of posts) {
+        const row = document.createElement('article'); row.className = 'post-row'; const info = document.createElement('div'); info.className = 'post-info';
+        const title = document.createElement('h3'); title.textContent = post.title; const slug = document.createElement('span'); slug.textContent = `/posts/${post.slug}`; info.append(title, slug);
+        const status = document.createElement('span'); status.className = `badge ${post.status}`; status.textContent = post.status === 'published' ? 'Publicado' : post.status;
+        const edit = document.createElement('a'); edit.className = 'edit-link'; edit.href = `/admin/posts/${post.id}/edit`; edit.textContent = 'Editar →'; row.append(info, status, edit); list.append(row);
+      }
+    }
+  } catch (error) { document.getElementById('session-loading')!.hidden = true; notice.textContent = errorMessage(error, 'No se pudieron cargar tus artículos.'); notice.hidden = false; notice.classList.add('error'); }
+</script>

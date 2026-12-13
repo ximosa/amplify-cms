@@ -1,0 +1,38 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Notice from '../../components/ui/Notice.astro';
+import '../../features/admin/styles/dashboard.css';
+export const prerender = false;
+---
+<Layout title="Categorías">
+  <section class="admin-wrap"><div class="admin-top"><div><a href="/admin" class="edit-link">← Escritorio</a><span class="eyebrow">ORGANIZACIÓN DE ARTÍCULOS</span><h1>Categorías<span>.</span></h1><p>Categorías disponibles para clasificar tus artículos.</p></div></div><Notice /><div id="session-loading" class="session-loading" role="status">Cargando categorías…</div><div id="categories-list" class="posts-list" hidden></div><section class="manager-panel"><h2>Añadir categoría</h2><form id="category-form" class="manager-form"><label>Nombre<input name="name" id="category-name" required maxlength="80" placeholder="Por ejemplo, Cultura" /></label><label>Slug<input name="slug" id="category-slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="cultura" /></label><button class="primary" type="submit">Añadir categoría</button></form></section></section>
+</Layout>
+<script>
+  import { getCurrentSession } from '../../features/auth/auth.service';
+  import { browserCategoryService } from '../../features/content/categories/compose';
+  import { getBrowserBackend } from '../../services/backend/browser';
+  import { errorMessage } from '../../core/errors';
+  const notice = document.getElementById('notice')!;
+  try {
+    const { data } = await getCurrentSession();
+    if (!data.session) window.location.replace('/admin/acceso?next=%2Fadmin%2Fcategories');
+    else {
+      await renderCategories();
+      document.getElementById('session-loading')!.hidden = true;
+    }
+  } catch (error) { document.getElementById('session-loading')!.hidden = true; notice.textContent = errorMessage(error, 'No se pudieron cargar las categorías.'); notice.hidden = false; notice.classList.add('error'); }
+  async function renderCategories() {
+    const categories = await browserCategoryService().listReadable();
+    const list = document.getElementById('categories-list')!; list.hidden = false; list.replaceChildren();
+    if (!categories.length) { list.textContent = 'No hay categorías configuradas.'; return; }
+    for (const category of categories) {
+      const row = document.createElement('article'); row.className = 'post-row'; const info = document.createElement('div'); info.className = 'post-info'; const title = document.createElement('h3'); title.textContent = category.name; const slug = document.createElement('span'); slug.textContent = category.slug; info.append(title, slug);
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'text-button'; remove.textContent = 'Eliminar'; remove.addEventListener('click', async () => { if (!confirm(`¿Eliminar la categoría «${category.name}»?`)) return; const { error } = await getBrowserBackend().from('categories').delete().eq('id', category.id); if (error) { notice.textContent = errorMessage(error, 'No se pudo eliminar la categoría.'); notice.hidden = false; notice.classList.add('error'); return; } await renderCategories(); }); row.append(info, remove); list.append(row);
+    }
+  }
+  const nameInput = document.getElementById('category-name') as HTMLInputElement; const slugInput = document.getElementById('category-slug') as HTMLInputElement;
+  const slugify = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  nameInput.addEventListener('input', () => { if (!slugInput.dataset.touched) slugInput.value = slugify(nameInput.value); });
+  slugInput.addEventListener('input', () => { slugInput.dataset.touched = 'true'; });
+  document.getElementById('category-form')!.addEventListener('submit', async event => { event.preventDefault(); const form = event.currentTarget as HTMLFormElement; const values = new FormData(form); const { error } = await getBrowserBackend().from('categories').insert({ name: String(values.get('name')).trim(), slug: String(values.get('slug')).trim() }); if (error) { notice.textContent = errorMessage(error, 'No se pudo añadir la categoría.'); notice.hidden = false; notice.classList.add('error'); return; } form.reset(); slugInput.dataset.touched = ''; await renderCategories(); notice.textContent = 'Categoría añadida.'; notice.hidden = false; notice.classList.remove('error'); });
+</script>
