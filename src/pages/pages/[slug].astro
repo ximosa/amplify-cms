@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import EmptyState from '../../components/ui/EmptyState.astro';
 import { serverContentTypeService } from '../../features/content/types/compose';
 import { sanitizePostContent } from '../../features/content/editor/content-sanitizer';
-import { resolveMediaUrlsBatch } from '../../features/content/media/media.server';
+import { presignMediaIds, resolveMediaUrlsBatch } from '../../features/content/media/media.server';
 import { formatDate } from '../../core/format-date';
 import type { ContentEntry } from '../../features/content/types/content-type.types';
 export const prerender = false;
@@ -26,10 +26,72 @@ if (backendError) Astro.response.status = 503;
 else if (!entry) Astro.response.status = 404;
 
 const publishedDate = entry ? formatDate(entry.created_at) : '';
-const safeContent = sanitizePostContent(entry?.data?.content as string | null ?? null);
+
+// --- Constructor de secciones (data.layout === 'sections') ---
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const asString = (value: unknown): string => typeof value === 'string' ? value : '';
+const asImageId = (value: unknown): string | null =>
+  typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : null;
+const safeHref = (value: string): string =>
+  (value.startsWith('/') && !value.startsWith('//')) || value.startsWith('#') || /^https?:\/\//i.test(value) ? value : '';
+
+const pageData = (entry?.data ?? {}) as Record<string, unknown>;
+const isNewLayout = pageData.layout === 'sections';
+const heroRaw = asRecord(pageData.hero);
+const bodyRaw = asRecord(pageData.body);
+const ctaRaw = asRecord(pageData.cta);
+
+const hero = {
+  eyebrow: asString(heroRaw.eyebrow),
+  title: asString(heroRaw.title) || entry?.title || '',
+  subtitle: asString(heroRaw.subtitle),
+  cta_label: asString(heroRaw.cta_label),
+  cta_href: safeHref(asString(heroRaw.cta_href)),
+  image_id: asImageId(heroRaw.image_id),
+};
+
+const bodySection = {
+  heading: asString(bodyRaw.heading),
+  content: asString(bodyRaw.content),
+  image_id: asImageId(bodyRaw.image_id),
+};
+
+const cta = {
+  title: asString(ctaRaw.title),
+  text: asString(ctaRaw.text),
+  primary_label: asString(ctaRaw.primary_label),
+  primary_href: safeHref(asString(ctaRaw.primary_href)),
+  secondary_label: asString(ctaRaw.secondary_label),
+  secondary_href: safeHref(asString(ctaRaw.secondary_href)),
+};
+
+const sectionImageIds = [hero.image_id, bodySection.image_id].filter((id): id is string => Boolean(id));
+let presignedImages = new Map<string, string>();
+if (isNewLayout && sectionImageIds.length) {
+  try {
+    presignedImages = await presignMediaIds(sectionImageIds);
+  } catch (error) {
+    console.error('[pages/slug] Failed to presign section images', error);
+  }
+}
+const mediaUrlFor = (imageId: string | null): string | null =>
+  imageId ? (presignedImages.get(imageId.toLowerCase()) ?? `/api/media/${imageId}`) : null;
+const heroImageUrl = mediaUrlFor(hero.image_id);
+const bodyImageUrl = mediaUrlFor(bodySection.image_id);
+
+// --- Contenido (nuevo layout: body.content; antiguo: data.content) ---
+const rawBodyHtml = isNewLayout ? bodySection.content : (entry?.data?.content as string | null ?? null);
+const safeContent = sanitizePostContent(rawBodyHtml);
 const [resolvedContent] = await resolveMediaUrlsBatch([safeContent ?? '']);
-const metaDescription = entry ? (entry.data?.meta_description as string | undefined ?? extractExcerpt(entry.data?.content as string | null, 160)) : undefined;
-const metaImage = entry?.data?.featured_image as string | undefined ?? '';
+const resolvedBodyContent = resolvedContent;
+
+const metaDescription = entry
+  ? (entry.data?.meta_description as string | undefined
+    ?? (isNewLayout && hero.subtitle ? hero.subtitle : undefined)
+    ?? extractExcerpt(rawBodyHtml, 160))
+  : undefined;
+const metaImage = heroImageUrl ?? entry?.data?.featured_image as string | undefined ?? '';
 
 function extractExcerpt(html: string | null, maxLength: number): string | undefined {
   if (!html) return undefined;
@@ -43,12 +105,55 @@ if (entry) {
 ---
 
 <Layout title={entry?.title ?? 'Página'} description={metaDescription} ogType={entry ? 'website' : 'website'} image={metaImage}>
-  <article class="page-page">
-    <a class="back" href="/">← <span>Volver al inicio</span></a>
-    {entry ? <>
+  {entry ? (isNewLayout ? <>
+    <section class="page-hero">
+      {hero.eyebrow && <span class="page-eyebrow">{hero.eyebrow}</span>}
+      <h1>{hero.title}</h1>
+      {hero.subtitle && <p class="page-hero-sub">{hero.subtitle}</p>}
+      {hero.cta_label && hero.cta_href &&
+        <a class="page-hero-cta" href={hero.cta_href}>{hero.cta_label} ↗</a>
+      }
+      {heroImageUrl &&
+        <div class="page-hero-image">
+          <img src={heroImageUrl} alt={hero.title} loading="eager" />
+        </div>
+      }
+    </section>
+    {(bodySection.heading || bodySection.content) &&
+      <section class:list={['page-body', bodyImageUrl && 'has-aside']}>
+        <div class="page-body-inner">
+          {bodySection.heading && <h2>{bodySection.heading}</h2>}
+          {bodySection.content &&
+            <div class="page-body-content" set:html={resolvedBodyContent} />
+          }
+        </div>
+        {bodyImageUrl &&
+          <div class="page-body-image">
+            <img src={bodyImageUrl} alt={bodySection.heading || ''} loading="lazy" />
+          </div>
+        }
+      </section>
+    }
+    {cta.title &&
+      <section class="page-cta">
+        <h2>{cta.title}</h2>
+        {cta.text && <p>{cta.text}</p>}
+        <div class="page-cta-actions">
+          {cta.primary_label && cta.primary_href &&
+            <a class="page-cta-primary" href={cta.primary_href}>{cta.primary_label}</a>
+          }
+          {cta.secondary_label && cta.secondary_href &&
+            <a class="page-cta-secondary" href={cta.secondary_href}>{cta.secondary_label}</a>
+          }
+        </div>
+      </section>
+    }
+  </> : (
+    <article class="page-page">
+      <a class="back" href="/">← <span>Volver al inicio</span></a>
       <header><h1>{entry.title}</h1><p class="dek">{publishedDate}</p></header>
       <div class="page-content" set:html={resolvedContent}></div>
       <div class="end-note"><span>✳</span><p>Gracias por leer hasta aquí.</p><a href="/">Regresar al inicio ↗</a></div>
-    </> : backendError ? <EmptyState title="No se pudo cargar la página" description="Comprueba la conexión e inténtalo de nuevo." /> : <div class="missing"><span>404 · PÁGINA NO ENCONTRADA</span><h1>Esta página aún no está aquí.</h1><a href="/">Regresar al inicio ↗</a></div>}
-  </article>
+    </article>
+  )) : backendError ? <EmptyState title="No se pudo cargar la página" description="Comprueba la conexión e inténtalo de nuevo." /> : <div class="missing"><span>404 · PÁGINA NO ENCONTRADA</span><h1>Esta página aún no está aquí.</h1><a href="/">Regresar al inicio ↗</a></div>}
 </Layout>

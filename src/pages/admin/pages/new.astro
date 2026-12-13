@@ -5,7 +5,7 @@ export const prerender = false;
 ---
 <AdminLayout title="Nueva página">
   <section class="editor-wrap"><a class="back" href="/admin/pages">← <span>Volver a páginas</span></a><div class="editor-head"><div><span class="eyebrow">NUEVA PÁGINA</span><h1>Crear página<span>.</span></h1></div><span class="private-note">✳ Las páginas son contenido estático independiente de los artículos.</span></div><div id="notice" class="wp-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-    <form id="editor-form" class="editor-form" hidden><label for="title">Título</label><input id="title" name="title" placeholder="Acerca de nosotros" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/pages/</span><input id="slug" name="slug" placeholder="acerca-de" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-actions"><a href="/admin/pages">Cancelar</a><button type="submit" class="primary">Guardar página <span>↗</span></button></div></form>
+    <form id="editor-form" class="editor-form" hidden><label for="title">Título</label><input id="title" name="title" placeholder="Acerca de nosotros" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/pages/</span><input id="slug" name="slug" placeholder="acerca-de" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><details open><summary>Hero — Cabecera principal</summary><div class="section-fields"><div><label for="hero-eyebrow">Eyebrow (texto pequeño)</label><input id="hero-eyebrow" maxlength="80" placeholder="POR EJEMPLO, SOBRE NOSOTROS"/></div><div><label for="hero-title">Título principal *</label><input id="hero-title" required maxlength="120" placeholder="Una frase que define lo que hacemos."/></div><div><label for="hero-subtitle">Subtítulo</label><textarea id="hero-subtitle" rows="3" maxlength="300" placeholder="Párrafo de apoyo bajo el título."></textarea></div><div class="form-row"><div><label for="hero-cta-label">Texto del botón</label><input id="hero-cta-label" maxlength="60" placeholder="Conoce más"/></div><div><label for="hero-cta-href">URL del botón</label><input id="hero-cta-href" maxlength="300" placeholder="/contacto o https://..."/></div></div><div><label for="hero-image-id">Imagen de fondo (ID de media)</label><input id="hero-image-id" maxlength="36" placeholder="UUID de la imagen (opcional)"/><p class="editor-hint">Copia el UUID desde Medios → Copiar referencia (sin el prefijo /api/media/).</p></div></div></details><details open><summary>Cuerpo — Sección de contenido</summary><div class="section-fields"><div><label for="body-heading">Título de sección</label><input id="body-heading" maxlength="120" placeholder="¿Qué hacemos?"/></div><div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div></div><div><label for="body-image-id">Imagen lateral (ID de media)</label><input id="body-image-id" maxlength="36" placeholder="UUID de la imagen (opcional)"/></div></div></details><details open><summary>CTA — Llamada a la acción</summary><div class="section-fields"><div><label for="cta-title">Título</label><input id="cta-title" maxlength="120" placeholder="¿Listo para empezar?"/></div><div><label for="cta-text">Texto de apoyo</label><textarea id="cta-text" rows="2" maxlength="300" placeholder="Una frase que invite a actuar."></textarea></div><div class="form-row"><div><label for="cta-primary-label">Botón principal — texto</label><input id="cta-primary-label" maxlength="60" placeholder="Contáctanos"/></div><div><label for="cta-primary-href">Botón principal — URL</label><input id="cta-primary-href" maxlength="300" placeholder="/contacto"/></div></div><div class="form-row"><div><label for="cta-secondary-label">Botón secundario — texto (opcional)</label><input id="cta-secondary-label" maxlength="60" placeholder="Ver proyectos"/></div><div><label for="cta-secondary-href">Botón secundario — URL</label><input id="cta-secondary-href" maxlength="300" placeholder="/proyectos"/></div></div></div></details><div class="editor-actions"><a href="/admin/pages">Cancelar</a><button type="submit" class="primary">Guardar página <span>↗</span></button></div></form>
   </section>
 </AdminLayout>
 <script>
@@ -13,7 +13,7 @@ export const prerender = false;
   import { browserContentTypeService } from '../../../features/content/types/compose';
   import { getBrowserBackend } from '../../../services/backend/browser';
   import { createRichEditor } from '../../../features/content/editor/rich-editor';
-  import { stableMediaHtml } from '../../../features/content/media/media.service';
+  import { moveEmbeddedImagesToMedia, stableMediaHtml } from '../../../features/content/media/media.service';
   import { errorMessage } from '../../../core/errors';
 
   async function initialize() {
@@ -22,6 +22,9 @@ export const prerender = false;
     try {
       if (!(await guardAdminSession())) return;
       const form = document.getElementById('editor-form') as HTMLFormElement, title = document.getElementById('title') as HTMLInputElement, slug = document.getElementById('slug') as HTMLInputElement;
+      const heroEyebrow = document.getElementById('hero-eyebrow') as HTMLInputElement, heroTitle = document.getElementById('hero-title') as HTMLInputElement, heroSubtitle = document.getElementById('hero-subtitle') as HTMLTextAreaElement, heroCtaLabel = document.getElementById('hero-cta-label') as HTMLInputElement, heroCtaHref = document.getElementById('hero-cta-href') as HTMLInputElement, heroImageId = document.getElementById('hero-image-id') as HTMLInputElement;
+      const bodyHeading = document.getElementById('body-heading') as HTMLInputElement, bodyImageId = document.getElementById('body-image-id') as HTMLInputElement;
+      const ctaTitle = document.getElementById('cta-title') as HTMLInputElement, ctaText = document.getElementById('cta-text') as HTMLTextAreaElement, ctaPrimaryLabel = document.getElementById('cta-primary-label') as HTMLInputElement, ctaPrimaryHref = document.getElementById('cta-primary-href') as HTMLInputElement, ctaSecondaryLabel = document.getElementById('cta-secondary-label') as HTMLInputElement, ctaSecondaryHref = document.getElementById('cta-secondary-href') as HTMLInputElement;
       const pagesType = await browserContentTypeService().findContentTypeBySlug('pages');
       if (!pagesType) { showError('No se encontró el tipo de contenido "pages".'); return; }
       const makeSlug = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -41,7 +44,30 @@ export const prerender = false;
             title: title.value.trim(),
             slug: slug.value.trim(),
             status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
-            data: { content: stableMediaHtml(editor.getHTML()) },
+            data: {
+              layout: 'sections',
+              hero: {
+                eyebrow: heroEyebrow.value.trim(),
+                title: heroTitle.value.trim(),
+                subtitle: heroSubtitle.value.trim(),
+                cta_label: heroCtaLabel.value.trim(),
+                cta_href: heroCtaHref.value.trim(),
+                image_id: heroImageId.value.trim() || null,
+              },
+              body: {
+                heading: bodyHeading.value.trim(),
+                content: stableMediaHtml(await moveEmbeddedImagesToMedia(editor.getHTML())),
+                image_id: bodyImageId.value.trim() || null,
+              },
+              cta: {
+                title: ctaTitle.value.trim(),
+                text: ctaText.value.trim(),
+                primary_label: ctaPrimaryLabel.value.trim(),
+                primary_href: ctaPrimaryHref.value.trim(),
+                secondary_label: ctaSecondaryLabel.value.trim(),
+                secondary_href: ctaSecondaryHref.value.trim(),
+              },
+            },
           });
           pageWasCreated = true;
           const backend = getBrowserBackend();
