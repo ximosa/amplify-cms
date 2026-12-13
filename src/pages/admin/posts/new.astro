@@ -1,11 +1,12 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import EditorToolbar from '../../../features/content/editor/EditorToolbar.astro';
+import FeaturedImagePicker from '../../../components/admin/FeaturedImagePicker.astro';
 export const prerender = false;
 ---
 <AdminLayout title="Nuevo artículo">
   <section class="editor-wrap"><a class="back" href="/admin/posts">← <span>Volver a entradas</span></a><div class="editor-head"><div><span class="eyebrow">EL SIGUIENTE CAPÍTULO</span><h1>Nuevo artículo<span>.</span></h1></div><span class="private-note">✳ Solo tú puedes ver tus borradores</span></div><div id="notice" class="wp-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-    <form id="editor-form" class="editor-form" hidden><label for="title">Título</label><input id="title" name="title" placeholder="Una idea que merece quedarse" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" placeholder="mi-articulo" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><div class="editor-actions"><a href="/admin/posts">Cancelar</a><button type="submit" class="primary">Guardar artículo <span>↗</span></button></div></form>
+    <form id="editor-form" class="editor-form" hidden><label for="title">Título</label><input id="title" name="title" placeholder="Una idea que merece quedarse" required maxlength="180"/><label for="dek">Subtítulo (opcional)</label><input id="dek" name="dek" placeholder="Una frase que resume la idea del artículo" maxlength="300"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" placeholder="mi-articulo" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><FeaturedImagePicker /><div class="editor-actions"><a href="/admin/posts">Cancelar</a><button type="submit" class="primary">Guardar artículo <span>↗</span></button></div></form>
   </section>
 </AdminLayout>
 <script>
@@ -14,6 +15,7 @@ export const prerender = false;
   import { createRichEditor } from '../../../features/content/editor/rich-editor';
   import { stableMediaHtml } from '../../../features/content/media/media.service';
   import { errorMessage } from '../../../core/errors';
+  import { initializeFeaturedImagePicker } from '../../../features/content/media/featured-image-picker';
   async function initialize() {
     const notice = document.getElementById('notice')!;
     const showError = (text: string) => { notice.textContent = text; notice.hidden = false; notice.classList.add('error'); };
@@ -23,6 +25,7 @@ export const prerender = false;
       const makeSlug = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
       title.addEventListener('input', () => { if (!slug.dataset.touched) slug.value = makeSlug(title.value); }); slug.addEventListener('input', () => { slug.dataset.touched = '1'; });
       form.hidden = false;
+      const featuredImageIdInput = initializeFeaturedImagePicker();
       const editor = createRichEditor(document.getElementById('content-editor')!, document.getElementById('editor-toolbar')!);
       const categories = await browserCategoryService().listReadable();
       for (const item of categories) { const option = document.createElement('option'); option.value = String(item.id); option.textContent = item.name; category.append(option); }
@@ -43,8 +46,10 @@ export const prerender = false;
             },
             body: JSON.stringify({
             title: title.value.trim(),
+            dek: (document.getElementById('dek') as HTMLInputElement).value.trim() || null,
             slug: slug.value.trim(),
             content: stableMediaHtml(editor.getHTML()),
+            featured_image_id: featuredImageIdInput.value || null,
             status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
             category_ids: category.value ? [Number(category.value)] : [],
             }),

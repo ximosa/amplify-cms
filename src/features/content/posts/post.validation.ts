@@ -3,6 +3,15 @@ import type { PostInput, PostStatus, PostUpdate } from './post.types';
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const contentLimit = 5 * 1024 * 1024;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function parseFeaturedImageId(value: unknown): string | null {
+	if (value === undefined || value === null || value === '') return null;
+	if (typeof value !== 'string' || !uuidPattern.test(value)) {
+		throw new AppError('La imagen destacada no es válida.', 'INVALID_FEATURED_IMAGE', 400);
+	}
+	return value.toLowerCase();
+}
 
 function record(value: unknown): Record<string, unknown> {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -38,6 +47,19 @@ function parsePublishedAt(value: unknown, status: PostStatus): string | null {
 	return value;
 }
 
+function parseDek(value: unknown): string | null {
+	if (value === undefined || value === null) return null;
+	if (typeof value !== 'string') {
+		throw new AppError('El subtítulo debe ser texto.', 'INVALID_DEK', 400);
+	}
+	const dek = value.trim();
+	if (!dek) return null;
+	if (dek.length > 300) {
+		throw new AppError('El subtítulo no puede superar los 300 caracteres.', 'INVALID_DEK', 400);
+	}
+	return dek;
+}
+
 function parseCategoryIds(value: unknown): number[] {
 	if (!Array.isArray(value) || value.some((id: unknown) => !Number.isSafeInteger(id as number) || Number(id) <= 0)) {
 		throw new AppError('Las categorías deben ser una lista de identificadores válidos.', 'INVALID_CATEGORIES', 400);
@@ -58,8 +80,10 @@ export function parsePostInput(value: unknown): PostInput {
 	const status = input.status === undefined ? 'draft' : parseStatus(input.status);
 	return {
 		title,
+		dek: parseDek(input.dek),
 		slug,
 		content,
+		...(input.featured_image_id === undefined ? {} : { featured_image_id: parseFeaturedImageId(input.featured_image_id) }),
 		status,
 		published_at: parsePublishedAt(input.published_at, status),
 		...(input.category_ids === undefined ? {} : { category_ids: parseCategoryIds(input.category_ids) }),
@@ -81,6 +105,7 @@ export function parsePostUpdate(value: unknown): PostUpdate {
 		}
 		update.slug = input.slug.trim();
 	}
+	if ('dek' in input) update.dek = parseDek(input.dek);
 	if ('content' in input) {
 		if (input.content !== null && typeof input.content !== 'string') throw new AppError('El contenido debe ser texto.', 'INVALID_CONTENT', 400);
 		if (typeof input.content === 'string' && new TextEncoder().encode(input.content).byteLength > contentLimit) {
@@ -88,6 +113,7 @@ export function parsePostUpdate(value: unknown): PostUpdate {
 		}
 		update.content = input.content;
 	}
+	if ('featured_image_id' in input) update.featured_image_id = parseFeaturedImageId(input.featured_image_id);
 	if ('status' in input) update.status = parseStatus(input.status);
 	if ('published_at' in input) {
 		const statusForValidation = update.status ?? input.status;

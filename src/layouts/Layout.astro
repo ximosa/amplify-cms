@@ -3,7 +3,12 @@ import { siteConfig } from '../config/site';
 import { getSiteSettings } from '../features/settings/site-settings.server';
 import '../styles/app.css';
 
-const { site_title: siteName, site_description: siteDescription } = await getSiteSettings();
+const {
+	site_title: siteName,
+	site_description: siteDescription,
+	footer_tagline: footerTagline,
+	footer_copyright: footerCopyright,
+} = await getSiteSettings();
 const { title = siteName, description = siteDescription, ogType = 'website', image = '' } = Astro.props;
 const pageTitle = `${title} — ${siteName}`;
 const canonicalUrl = Astro.url.href;
@@ -101,8 +106,8 @@ const currentYear = new Date().getFullYear();
 		<main class="min-h-[70vh]"><slot /></main>
 		<footer class="site-footer">
 			<a class="brand footer-brand" href="/"><span class="brand-mark footer-brand-mark">c.</span><span>{siteName.toLowerCase()}</span></a>
-			<p>Un espacio para pensar en voz alta.</p>
-			<span>Hecho para leerse sin prisa · © {currentYear}</span>
+			<p>{footerTagline || 'Un espacio para pensar en voz alta.'}</p>
+			<span>{footerCopyright || 'Hecho para leerse sin prisa'} · © {currentYear}</span>
 		</footer>
 	</body>
 </html>

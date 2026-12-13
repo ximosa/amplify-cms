@@ -1,0 +1,116 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+
+export const prerender = false;
+const { id } = Astro.params;
+---
+<Layout title="Vista previa">
+	<div class="fixed inset-x-0 top-0 z-[80] flex h-11 items-center justify-between gap-3 bg-[#b32d2e] px-4 text-white shadow">
+		<p class="truncate text-[12px] font-semibold uppercase tracking-wide">Vista previa — Este artículo no está publicado</p>
+		<button id="close-preview" type="button" class="shrink-0 rounded border border-white/70 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-white/10">
+			Cerrar vista previa
+		</button>
+	</div>
+	<div class="h-11"></div>
+	<article class="post-page" data-preview-id={id}>
+		<a class="back" href="/admin/posts">← <span>Volver a entradas</span></a>
+		<p id="preview-loading" class="py-16 text-center text-[13px] text-muted">Cargando vista previa…</p>
+		<p id="preview-error" class="py-16 text-center text-[13px] text-[#b32d2e]" hidden></p>
+		<div id="preview-body" hidden>
+			<header>
+				<span class="category"><span id="preview-category">Ideas</span> <i>·</i> <span id="preview-date"></span></span>
+				<h1 id="preview-title"></h1>
+				<p id="preview-dek" class="dek" hidden></p>
+			</header>
+			<div id="preview-cover" class="cover"></div>
+			<div id="preview-content" class="post-content"></div>
+			<div class="end-note"><span>✳</span><p>Gracias por leer hasta aquí.</p><a href="/">Descubre más lecturas ↗</a></div>
+		</div>
+	</article>
+</Layout>
+
+<script>
+	import { getCurrentSession, guardAdminSession } from '../../../../features/auth/auth.service';
+	import { firstPostImageMarkup } from '../../../../features/content/editor/content-sanitizer';
+	import { formatDate } from '../../../../core/format-date';
+	import { errorMessage } from '../../../../core/errors';
+
+	const article = document.querySelector<HTMLElement>('[data-preview-id]');
+	const postId = article?.dataset.previewId ?? '';
+	const loading = document.getElementById('preview-loading') as HTMLElement;
+	const errorBox = document.getElementById('preview-error') as HTMLElement;
+	const body = document.getElementById('preview-body') as HTMLElement;
+
+	document.getElementById('close-preview')?.addEventListener('click', () => {
+		window.close();
+		setTimeout(() => { window.location.href = '/admin/posts'; }, 350);
+	});
+
+	function fail(message: string): void {
+		loading.hidden = true;
+		body.hidden = true;
+		errorBox.textContent = message;
+		errorBox.hidden = false;
+	}
+
+	try {
+		if (!(await guardAdminSession(`/admin/posts/${postId}/preview`))) throw new Error('Sin sesión.');
+		const { data, error } = await getCurrentSession();
+		if (error) throw error;
+		const token = data.session?.access_token;
+		if (!token) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
+
+		const response = await fetch(`/api/posts/${postId}/preview`, {
+			headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+			cache: 'no-store',
+		});
+		const payload = await response.json().catch(() => null) as {
+			post?: {
+				title: string;
+				dek: string | null;
+				content: string;
+				category: string | null;
+				created_at: string;
+				published_at: string | null;
+				status: string;
+			};
+			error?: { message?: string };
+		} | null;
+
+		if (response.status === 401 || response.status === 403) {
+			window.location.replace(`/admin/acceso?next=${encodeURIComponent(`/admin/posts/${postId}/preview`)}`);
+			throw new Error('Sin permisos.');
+		}
+		if (!response.ok || !payload?.post) {
+			throw new Error(payload?.error?.message ?? 'No se encontró el artículo o no tienes permisos para verlo.');
+		}
+
+		const post = payload.post;
+		document.title = `${post.title} — Vista previa`;
+		(document.getElementById('preview-category') as HTMLElement).textContent = post.category ?? 'Ideas';
+		(document.getElementById('preview-date') as HTMLElement).textContent = formatDate(post.published_at ?? post.created_at);
+		(document.getElementById('preview-title') as HTMLElement).textContent = post.title;
+		const dek = document.getElementById('preview-dek') as HTMLElement;
+		if (post.dek) {
+			dek.textContent = post.dek;
+			dek.hidden = false;
+		}
+
+		const cover = document.getElementById('preview-cover') as HTMLElement;
+		const coverMarkup = firstPostImageMarkup(post.content);
+		if (coverMarkup) {
+			cover.classList.add('has-image');
+			const wrapper = document.createElement('div');
+			wrapper.innerHTML = coverMarkup;
+			cover.append(wrapper);
+		} else {
+			cover.innerHTML = '<span>CUADERNO<br>DE IDEAS</span><i>✳</i>';
+		}
+
+		(document.getElementById('preview-content') as HTMLElement).innerHTML = post.content;
+		loading.hidden = true;
+		body.hidden = false;
+	} catch (error) {
+		fail(errorMessage(error, 'No se pudo cargar la vista previa.'));
+	}
+</script>

@@ -52,6 +52,18 @@ export async function presignMediaIds(
 	return urls;
 }
 
+/** Resuelve URLs públicas temporales de imágenes referenciadas por su id. */
+export async function resolveMediaIdUrls(ids: string[]): Promise<Map<string, string>> {
+	const uniqueIds = [...new Set(ids.filter(Boolean).map(id => id.toLowerCase()))];
+	if (uniqueIds.length === 0) return new Map();
+	try {
+		return await presignMediaIds(uniqueIds);
+	} catch (error) {
+		console.error('[media] No se pudieron resolver las imágenes destacadas', error);
+		return new Map();
+	}
+}
+
 /** Sustituye `src="/api/media/<id>"` por la URL prefirmada correspondiente. */
 export function replaceMediaUrls(html: string, urls: Map<string, string>): string {
 	if (!html || urls.size === 0) return html;

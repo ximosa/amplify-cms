@@ -4,41 +4,72 @@ import EmptyState from '../components/ui/EmptyState.astro';
 import { serverPostService } from '../features/content/posts/compose.server';
 import { formatDate } from '../core/format-date';
 import { extractPostExcerpt, firstPostImageMarkup } from '../features/content/editor/content-sanitizer';
-import { resolveMediaUrlsBatch } from '../features/content/media/media.server';
+import { resolveMediaIdUrls, resolveMediaUrlsBatch } from '../features/content/media/media.server';
 import type { Post } from '../features/content/posts/post.types';
 export const prerender = false;
+const PAGE_SIZE = 9;
+const requestedPage = Number(Astro.url.searchParams.get('pagina') ?? '1');
+const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? Math.min(requestedPage, 100_000) : 1;
+const categoria = Astro.url.searchParams.get('categoria')?.trim() || null;
 let posts: Post[] = [];
+let totalPosts = 0;
 let backendError = false;
 try {
-  posts = await serverPostService().listPublished();
+  const result = await serverPostService().listPublished({
+    page,
+    pageSize: PAGE_SIZE,
+    categorySlug: categoria ?? undefined,
+  });
+  posts = result.posts;
+  totalPosts = result.total;
 } catch (error) {
   console.error('[index] Failed to load published posts', error);
   backendError = true;
-}
-// Filtro «?categoria=<slug>» usado por los enlaces de categoría del menú del Header.
-const categoria = Astro.url.searchParams.get('categoria');
-if (categoria) {
-  posts = posts.filter(post => post.post_categories?.some(group => group.categories?.some(category => category.slug === categoria)));
 }
 const postCards = posts.map((post, index) => ({
   post,
   index,
   imageMarkup: firstPostImageMarkup(post.content),
+  featuredImageUrl: '',
   excerpt: extractPostExcerpt(post.content, 145),
 }));
 const resolvedImages = await resolveMediaUrlsBatch(postCards.map(card => card.imageMarkup));
-postCards.forEach((card, index) => { card.imageMarkup = resolvedImages[index] ?? ''; });
+const featuredImageUrls = await resolveMediaIdUrls(postCards.flatMap(card => card.post.featured_image_id ? [card.post.featured_image_id] : []));
+postCards.forEach((card, index) => {
+	card.imageMarkup = resolvedImages[index] ?? '';
+	card.featuredImageUrl = card.post.featured_image_id ? featuredImageUrls.get(card.post.featured_image_id.toLowerCase()) ?? '' : '';
+});
 if (!backendError) {
   Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
 }
-const heroRangeLabel = posts.length > 0 ? `01 — ${String(posts.length).padStart(2, '0')}` : '00';
+const firstPostNumber = totalPosts > 0 ? (page - 1) * PAGE_SIZE + 1 : 0;
+const lastPostNumber = Math.min(page * PAGE_SIZE, totalPosts);
+const heroRangeLabel = totalPosts > 0 ? `${String(firstPostNumber).padStart(2, '0')} \u2014 ${String(lastPostNumber).padStart(2, '0')}` : '00';
+const hasNextPage = page * PAGE_SIZE < totalPosts;
+const pageHref = (targetPage: number) => {
+	const params = new URLSearchParams({ pagina: String(targetPage) });
+	if (categoria) params.set('categoria', categoria);
+	return `/?${params.toString()}`;
+};
 ---
 <Layout title="Lecturas">
 	<section class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> IDEAS QUE TOMAN FORMA</span><h1>Un lugar para<br />pensar <em>mejor.</em></h1><p>Historias, aprendizajes y preguntas que nos ayudan a ver las cosas desde otro lugar.</p><a class="hero-link" href="#articulos">Explorar artículos <span>↓</span></a></div><div class="hero-art" aria-label="Ilustración editorial abstracta"><div class="sun"></div><div class="art-label">NOTAS<br />AL MARGEN</div><div class="arc arc-one"></div><div class="arc arc-two"></div><div class="art-leaf"></div><div class="art-line"></div><span class="art-dot">✳</span></div><div class="hero-index"><span>{heroRangeLabel}</span><span>LECTURAS PARA HOY</span></div></section>
-	<section id="articulos" class="articles"><div class="section-heading"><div><span class="eyebrow">EL CUADERNO</span><h2>Últimas lecturas<span class="count">{String(posts.length).padStart(2,'0')}</span></h2></div><p>Ideas para llevar contigo.<br />Escritas con calma.</p></div>
+	<section id="articulos" class="articles"><div class="section-heading"><div><span class="eyebrow">EL CUADERNO</span><h2>Últimas lecturas<span class="count">{String(totalPosts).padStart(2,'0')}</span></h2></div><p>Ideas para llevar contigo.<br />Escritas con calma.</p></div>
 	{backendError && <EmptyState title="El cuaderno se está preparando" description="Cuando el backend esté conectado, aquí aparecerán las publicaciones." />}
-	{postCards.length > 0 && <div class="article-grid">{postCards.map(({ post, index, imageMarkup, excerpt }) => <a class:list={['article-card', index === 0 && 'featured']} href={`/posts/${post.slug}`}><div class:list={['card-art', `art-${index % 4}`, imageMarkup && 'has-image']}>{imageMarkup ? <div class="card-image" set:html={imageMarkup}></div> : <><span class="art-number">{String(index + 1).padStart(2,'0')}</span><span class="art-symbol">{['◌','✳','⌁','✦'][index % 4]}</span><span class="art-caption">CUADERNO · {formatDate(post.created_at).slice(-4)}</span></>}</div><div class="card-copy"><span class="category">{post.post_categories?.[0]?.categories?.[0]?.name ?? 'Ideas'} <i>·</i> {formatDate(post.created_at)}</span><h3>{post.title}</h3><p>{excerpt}</p><span class="read-link">Leer artículo <b>↗</b></span></div></a>)}</div>}
-	{!backendError && posts.length === 0 && <EmptyState title="La primera página está por escribirse" description="Vuelve pronto. Estamos preparando algo que merece tu tiempo." />}
+	{postCards.length > 0 && <div class="article-grid">
+		{postCards.map(({ post, index, imageMarkup, excerpt, featuredImageUrl }) => <a class:list={['article-card', index === 0 && 'featured']} href={`/posts/${post.slug}`}>
+			<div class:list={['card-art', `art-${index % 4}`, (featuredImageUrl || imageMarkup) && 'has-image']}>
+				{featuredImageUrl ? <div class="card-image"><img src={featuredImageUrl} alt={post.title} loading="lazy" /></div> : imageMarkup ? <div class="card-image" set:html={imageMarkup}></div> : <><span class="art-number">{String(index + 1).padStart(2,'0')}</span><span class="art-symbol">{['◌','✳','⌁','✦'][index % 4]}</span><span class="art-caption">CUADERNO · {formatDate(post.created_at).slice(-4)}</span></>}
+			</div>
+			<div class="card-copy"><span class="category">{post.post_categories?.[0]?.categories?.[0]?.name ?? 'Ideas'} <i>·</i> {formatDate(post.created_at)}</span><h3>{post.title}</h3><p>{post.dek || excerpt}</p><span class="read-link">Leer artículo <b>↗</b></span></div>
+		</a>)}
+	</div>}
+	{!backendError && postCards.length === 0 && <EmptyState title={totalPosts > 0 ? 'No hay artículos en esta página' : 'La primera página está por escribirse'} description={totalPosts > 0 ? 'Vuelve a una página anterior para ver los artículos.' : 'Vuelve pronto. Estamos preparando algo que merece tu tiempo.'} />}
+	{!backendError && (page > 1 || hasNextPage) && <nav class="mt-8 flex items-center justify-between border-t border-line pt-5 text-[13px]" aria-label="Paginación de artículos">
+	{page > 1 ? <a class="font-semibold text-green hover:underline" href={pageHref(page - 1)}>&larr; Anterior</a> : <span aria-hidden="true"></span>}
+	<span class="text-muted">Página {page} de {Math.ceil(totalPosts / PAGE_SIZE)}</span>
+	{hasNextPage ? <a class="font-semibold text-green hover:underline" href={pageHref(page + 1)}>Siguiente &rarr;</a> : <span aria-hidden="true"></span>}
+</nav>}
 	</section>
 </Layout>
 

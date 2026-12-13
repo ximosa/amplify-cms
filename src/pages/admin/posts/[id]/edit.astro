@@ -1,12 +1,13 @@
 ---
 import AdminLayout from '../../../../layouts/AdminLayout.astro';
 import EditorToolbar from '../../../../features/content/editor/EditorToolbar.astro';
+import FeaturedImagePicker from '../../../../components/admin/FeaturedImagePicker.astro';
 export const prerender = false;
 const { id } = Astro.params;
 ---
 <AdminLayout title="Editar artículo">
   <section class="editor-wrap"><a class="back" href="/admin/posts">← <span>Volver a entradas</span></a><div class="editor-head"><div><span class="eyebrow">REVISAR Y DAR FORMA</span><h1>Editar artículo<span>.</span></h1></div><span class="private-note">✳ Solo tú puedes editar este artículo</span></div><div id="notice" class="wp-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
-    <form id="editor-form" class="editor-form" data-id={id} hidden><label for="title">Título</label><input id="title" name="title" required maxlength="180"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><div class="editor-actions"><button id="delete" type="button" class="delete">Eliminar artículo</button><span class="spacer"></span><a href="/admin/posts">Cancelar</a><button type="submit" class="primary">Guardar cambios <span>↗</span></button></div></form>
+    <form id="editor-form" class="editor-form" data-id={id} hidden><label for="title">Título</label><input id="title" name="title" required maxlength="180"/><label for="dek">Subtítulo (opcional)</label><input id="dek" name="dek" placeholder="Una frase que resume la idea del artículo" maxlength="300"/><label for="slug">Enlace permanente</label><div class="slug-input"><span>cuaderno.com/posts/</span><input id="slug" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></div><p id="slug-warning" class="slug-warning" hidden>El enlace permanente no se puede cambiar en posts publicados para no romper enlaces existentes. Cambia el estado a Borrador primero si necesitas modificarlo.</p><div class="form-row"><div><label for="category">Categoría</label><select id="category"><option value="">Sin categoría</option></select></div><div><label for="status">Estado</label><select id="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></div></div><label>Contenido</label><EditorToolbar /><div id="content-editor" class="content-editor"></div><div class="editor-hint">Puedes subir una imagen (se optimiza automáticamente) o insertarla desde una URL segura.</div><FeaturedImagePicker /><div class="editor-actions"><button id="delete" type="button" class="delete">Eliminar artículo</button><span class="spacer"></span><a href="/admin/posts">Cancelar</a><a href={`/admin/posts/${id}/preview`} target="_blank" rel="noopener" class="secondary">Vista previa <span aria-hidden="true">↗</span></a><button type="submit" class="primary">Guardar cambios <span>↗</span></button></div></form>
   </section>
 </AdminLayout>
 <script>
@@ -17,6 +18,7 @@ const { id } = Astro.params;
   import { sanitizeHtmlInBrowser } from '../../../../features/content/editor/browser-sanitizer';
   import { moveEmbeddedImagesToMedia, resolveEditorMediaHtml, stableMediaHtml } from '../../../../features/content/media/media.service';
   import { errorMessage } from '../../../../core/errors';
+  import { initializeFeaturedImagePicker } from '../../../../features/content/media/featured-image-picker';
   async function initialize() {
     const notice = document.getElementById('notice')!;
     const showError = (text: string) => { notice.textContent = text; notice.hidden = false; notice.classList.add('error'); };
@@ -28,9 +30,25 @@ const { id } = Astro.params;
       const [postEditor, categories] = await Promise.all([browserPostService().findEditableById(id), browserCategoryService().listReadable()]);
       if (!postEditor) { showError('No se encontró el artículo o no tienes permiso para editarlo.'); return; }
       const post = postEditor.post;
+      const featuredImageIdInput = initializeFeaturedImagePicker(post.featured_image_id ?? null);
       (document.getElementById('title') as HTMLInputElement).value = post.title;
-      (document.getElementById('slug') as HTMLInputElement).value = post.slug;
-      (document.getElementById('status') as HTMLSelectElement).value = post.status;
+      (document.getElementById('dek') as HTMLInputElement).value = post.dek ?? '';
+      const slugInput = document.getElementById('slug') as HTMLInputElement;
+      const statusSelect = document.getElementById('status') as HTMLSelectElement;
+      const slugWarning = document.getElementById('slug-warning') as HTMLParagraphElement;
+      slugInput.value = post.slug;
+      statusSelect.value = post.status;
+
+      // El slug de un post publicado no se puede cambiar (rompería enlaces
+      // existentes); se desbloquea al pasar el estado a borrador.
+      const syncSlugProtection = () => {
+        const isPublished = statusSelect.value === 'published';
+        slugInput.readOnly = isPublished;
+        slugInput.classList.toggle('wp-input-readonly', isPublished);
+        slugWarning.hidden = !isPublished;
+      };
+      syncSlugProtection();
+      statusSelect.addEventListener('change', syncSlugProtection);
       for (const item of categories) {
         const option = document.createElement('option');
         option.value = String(item.id);
@@ -52,8 +70,10 @@ const { id } = Astro.params;
         try {
           await browserPostService().update(id, {
             title: (document.getElementById('title') as HTMLInputElement).value.trim(),
+            dek: (document.getElementById('dek') as HTMLInputElement).value.trim() || null,
             slug: (document.getElementById('slug') as HTMLInputElement).value.trim(),
             content: stableMediaHtml(await moveEmbeddedImagesToMedia(editor.getHTML())),
+            featured_image_id: featuredImageIdInput.value || null,
             status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
             category_ids: category.value ? [Number(category.value)] : [],
           });

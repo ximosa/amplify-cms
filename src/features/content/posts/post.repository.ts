@@ -1,7 +1,7 @@
-import type { Post, PostInput, PostListPage, PostSummary, PostUpdate } from './post.types';
+import type { Post, PostInput, PostListPage, PostSummary, PostUpdate, PublishedPostQuery, PublishedPostsResult } from './post.types';
 
 export interface PostsRepository {
-	listPublished(): Promise<Post[]>;
+	listPublished(options: PublishedPostQuery): Promise<PublishedPostsResult>;
 	listPublishedPage(page: number, pageSize: number): Promise<PostListPage>;
 	findPublishedBySlug(slug: string): Promise<Post | null>;
 	findPublishedById(id: string): Promise<Post | null>;

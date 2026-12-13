@@ -1,0 +1,24 @@
+<section class="wp-card mt-5 p-4" aria-labelledby="featured-image-heading">
+	<h2 id="featured-image-heading" class="mb-3 text-[14px] font-semibold text-wp-text">Imagen destacada</h2>
+	<input id="featured-image-id" type="hidden" name="featured_image_id" value="" />
+	<div class="mb-3 flex min-h-20 items-center gap-3">
+		<img id="featured-image-preview" class="h-20 w-30 rounded border border-wp-border object-cover" alt="Vista previa de la imagen destacada" hidden />
+		<p id="featured-image-empty" class="text-[12px] text-wp-muted">No hay ninguna imagen seleccionada.</p>
+	</div>
+	<div class="flex flex-wrap gap-2">
+		<button id="featured-image-select" class="wp-btn-secondary" type="button">Seleccionar imagen</button>
+		<button id="featured-image-remove" class="wp-btn-danger" type="button" hidden>Eliminar imagen destacada</button>
+	</div>
+	<p id="featured-image-status" class="mt-2 text-[11px] text-wp-muted" role="status" aria-live="polite"></p>
+
+	<div id="featured-image-dialog" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="featured-image-dialog-title" hidden>
+		<div class="flex max-h-[85vh] w-full max-w-4xl flex-col border border-wp-border bg-white shadow-xl">
+			<header class="flex items-center justify-between border-b border-wp-border px-4 py-3">
+				<h3 id="featured-image-dialog-title" class="text-[15px] font-semibold text-wp-text">Seleccionar imagen destacada</h3>
+				<button id="featured-image-close" class="wp-btn" type="button" aria-label="Cerrar selector">Cerrar</button>
+			</header>
+			<p id="featured-image-library-status" class="px-4 py-3 text-[12px] text-wp-muted" role="status" aria-live="polite">Cargando biblioteca…</p>
+			<div id="featured-image-library" class="grid gap-3 overflow-y-auto p-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"></div>
+		</div>
+	</div>
+</section>

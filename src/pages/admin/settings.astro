@@ -26,6 +26,17 @@ export const prerender = false;
 					<textarea id="setting-site-description" name="site_description" class="wp-textarea" rows="4" maxlength="300" placeholder="Una frase breve sobre de qué trata el sitio" disabled></textarea>
 					<p class="mt-1 text-right text-[11px] text-wp-muted"><span id="description-counter">0</span>/300</p>
 				</div>
+				<h2 class="mt-6 border-t border-wp-border pt-5 text-[15px] font-semibold text-wp-text">Pie de página</h2>
+				<div>
+					<label class="wp-label" for="setting-footer-tagline">Lema del pie de página</label>
+					<input id="setting-footer-tagline" name="footer_tagline" class="wp-input" maxlength="160" placeholder="Un espacio para pensar en voz alta." disabled />
+					<p class="mt-1 text-[11px] text-wp-muted">Frase corta que aparece en el centro del footer.</p>
+				</div>
+				<div>
+					<label class="wp-label" for="setting-footer-copyright">Texto de copyright</label>
+					<input id="setting-footer-copyright" name="footer_copyright" class="wp-input" maxlength="160" placeholder="Hecho para leerse sin prisa" disabled />
+					<p class="mt-1 text-[11px] text-wp-muted">Aparece junto al año actual: «&#123;texto&#125; · © 2026».</p>
+				</div>
 				<div class="flex justify-end">
 					<button id="settings-save" class="wp-btn-primary" type="submit" disabled>Guardar cambios</button>
 				</div>
@@ -44,6 +55,8 @@ export const prerender = false;
 	const titleInput = document.getElementById('setting-site-title') as HTMLInputElement;
 	const descriptionInput = document.getElementById('setting-site-description') as HTMLTextAreaElement;
 	const counter = document.getElementById('description-counter') as HTMLElement;
+	const footerTaglineInput = document.getElementById('setting-footer-tagline') as HTMLInputElement;
+	const footerCopyrightInput = document.getElementById('setting-footer-copyright') as HTMLInputElement;
 	const saveButton = document.getElementById('settings-save') as HTMLButtonElement;
 
 	function updateCounter(): void {
@@ -66,15 +79,24 @@ export const prerender = false;
 		try {
 			const response = await fetch('/api/settings', { headers: { Accept: 'application/json' } });
 			const payload = await response.json().catch(() => null) as {
-				settings?: { site_title?: string; site_description?: string };
+				settings?: {
+					site_title?: string;
+					site_description?: string;
+					footer_tagline?: string;
+					footer_copyright?: string;
+				};
 				error?: { message?: string };
 			} | null;
 			if (!response.ok) throw new Error(payload?.error?.message ?? 'No se pudieron cargar los ajustes.');
 			titleInput.value = payload?.settings?.site_title ?? '';
 			descriptionInput.value = payload?.settings?.site_description ?? '';
+			footerTaglineInput.value = payload?.settings?.footer_tagline ?? '';
+			footerCopyrightInput.value = payload?.settings?.footer_copyright ?? '';
 			updateCounter();
 			titleInput.disabled = false;
 			descriptionInput.disabled = false;
+			footerTaglineInput.disabled = false;
+			footerCopyrightInput.disabled = false;
 			saveButton.disabled = false;
 		} catch (error) {
 			notice.set(errorMessage(error, 'No se pudieron cargar los ajustes.'), 'error');
@@ -94,6 +116,8 @@ export const prerender = false;
 				body: JSON.stringify({
 					site_title: titleInput.value.trim(),
 					site_description: descriptionInput.value.trim(),
+					footer_tagline: footerTaglineInput.value.trim(),
+					footer_copyright: footerCopyrightInput.value.trim(),
 				}),
 			});
 			const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;

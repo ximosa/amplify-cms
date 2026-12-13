@@ -1,5 +1,6 @@
 import { AppError } from '../../../core/errors';
 import type { PostsRepository } from './post.repository';
+import type { PublishedPostQuery } from './post.types';
 import { parsePostInput, parsePostUpdate } from './post.validation';
 
 export interface PostServiceOptions {
@@ -13,7 +14,7 @@ export function createPostService(repository: PostsRepository, options: PostServ
 	};
 
 	return {
-		listPublished: () => repository.listPublished(),
+		listPublished: (options: PublishedPostQuery) => repository.listPublished(options),
 		listPublishedPage: (page: number, pageSize: number) => repository.listPublishedPage(page, pageSize),
 		findPublishedBySlug: (slug: string) => repository.findPublishedBySlug(slug),
 		findPublishedById: (id: string) => repository.findPublishedById(id),

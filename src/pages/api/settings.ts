@@ -11,6 +11,7 @@ export const prerender = false;
 
 const TITLE_MAX_LENGTH = 100;
 const DESCRIPTION_MAX_LENGTH = 300;
+const FOOTER_MAX_LENGTH = 160;
 
 async function readJson(request: Request): Promise<unknown> {
 	try { return await request.json(); }
@@ -39,7 +40,12 @@ export const PUT: APIRoute = async ({ request }) => {
 			);
 		}
 
-		const body = (await readJson(request)) as { site_title?: unknown; site_description?: unknown };
+		const body = (await readJson(request)) as {
+			site_title?: unknown;
+			site_description?: unknown;
+			footer_tagline?: unknown;
+			footer_copyright?: unknown;
+		};
 		const rows: Array<{ key: string; value: string; updated_at: string }> = [];
 		const now = new Date().toISOString();
 
@@ -61,6 +67,26 @@ export const PUT: APIRoute = async ({ request }) => {
 				return apiValidationResponse(`La descripción del sitio no puede superar los ${DESCRIPTION_MAX_LENGTH} caracteres.`);
 			}
 			rows.push({ key: 'site_description', value: body.site_description.trim(), updated_at: now });
+		}
+
+		if (body.footer_tagline !== undefined) {
+			if (typeof body.footer_tagline !== 'string') {
+				return apiValidationResponse('El lema del pie de página debe ser un texto.');
+			}
+			if (body.footer_tagline.trim().length > FOOTER_MAX_LENGTH) {
+				return apiValidationResponse(`El lema del pie de página no puede superar los ${FOOTER_MAX_LENGTH} caracteres.`);
+			}
+			rows.push({ key: 'footer_tagline', value: body.footer_tagline.trim(), updated_at: now });
+		}
+
+		if (body.footer_copyright !== undefined) {
+			if (typeof body.footer_copyright !== 'string') {
+				return apiValidationResponse('El texto de copyright debe ser un texto.');
+			}
+			if (body.footer_copyright.trim().length > FOOTER_MAX_LENGTH) {
+				return apiValidationResponse(`El texto de copyright no puede superar los ${FOOTER_MAX_LENGTH} caracteres.`);
+			}
+			rows.push({ key: 'footer_copyright', value: body.footer_copyright.trim(), updated_at: now });
 		}
 
 		if (rows.length === 0) {

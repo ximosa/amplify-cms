@@ -78,6 +78,7 @@ export function registerPostsTests(load) {
 			});
 			assert.deepEqual(parsed, {
 				title: 'Mi primer artículo',
+				dek: null,
 				slug: 'mi-primer-articulo',
 				content: '<p>Hola</p>',
 				status: 'published',
@@ -148,6 +149,30 @@ export function registerPostsTests(load) {
 			const service = createPostService(createMemoryPostRepo());
 			await assert.rejects(() => service.update('999', { title: 'Nuevo' }), { code: 'POST_NOT_FOUND', status: 404 });
 			await assert.rejects(() => service.delete('999'), { code: 'POST_NOT_FOUND', status: 404 });
+		});
+
+		it('normalizes dek on create/update and rejects overlong values', async () => {
+			const { createPostService } = await load('/src/features/content/posts/post.service.ts');
+			const repo = createMemoryPostRepo();
+			const service = createPostService(repo);
+
+			const created = await service.create({ title: 'Con dek', slug: 'con-dek', content: '', dek: '  Una frase breve  ' });
+			assert.equal(created.dek, 'Una frase breve');
+
+			const sinDek = await service.create({ title: 'Sin dek', slug: 'sin-dek', content: '', dek: '   ' });
+			assert.equal(sinDek.dek, null);
+
+			const cleared = await service.update(String(created.id), { dek: '' });
+			assert.equal(cleared.dek, null);
+
+			await assert.rejects(
+				() => service.create({ title: 'Largo', slug: 'largo', content: '', dek: 'x'.repeat(301) }),
+				{ code: 'INVALID_DEK', status: 400 },
+			);
+			await assert.rejects(
+				() => service.update(String(created.id), { dek: 42 }),
+				{ code: 'INVALID_DEK', status: 400 },
+			);
 		});
 	});
 }
