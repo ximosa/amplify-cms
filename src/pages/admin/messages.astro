@@ -1,0 +1,181 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+export const prerender = false;
+---
+<AdminLayout title="Mensajes">
+	<div class="mx-auto max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
+		<div class="mb-5">
+			<h1 class="text-[23px] font-normal leading-tight text-wp-text">Mensajes de contacto</h1>
+			<p class="mt-1 max-w-2xl text-[13px] leading-6 text-wp-muted" id="messages-summary">
+				Los mensajes enviados desde el formulario público de contacto. Solo el rol superadministrador puede verlos.
+			</p>
+		</div>
+
+		<div id="notice" class="wp-notice mb-4" role="status" aria-live="polite" hidden></div>
+
+		<div class="wp-card">
+			<div class="overflow-x-auto">
+				<table class="wp-table">
+					<thead>
+						<tr>
+							<th scope="col">Nombre</th>
+							<th scope="col">Email</th>
+							<th scope="col">Asunto</th>
+							<th scope="col">Fecha</th>
+							<th scope="col">Leído</th>
+						</tr>
+					</thead>
+					<tbody id="messages-body">
+						<tr><td colspan="5" class="wp-empty">Cargando mensajes…</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+</AdminLayout>
+
+<script>
+	import { getCurrentSession } from '../../features/auth/auth.service';
+	import { getBrowserBackend } from '../../services/backend/browser';
+	import { errorMessage } from '../../core/errors';
+	import { adminNotice, emptyTableRow, formatAdminDate } from '../../features/admin/ui';
+
+	interface ContactMessage {
+		id: number;
+		name: string;
+		email: string;
+		subject: string;
+		message: string;
+		read: boolean;
+		created_at: string;
+	}
+
+	const notice = adminNotice();
+	const summary = document.getElementById('messages-summary') as HTMLElement;
+	const body = document.getElementById('messages-body') as HTMLTableSectionElement;
+
+	async function accessToken(): Promise<string | null> {
+		const { data, error } = await getCurrentSession();
+		if (error) throw error;
+		if (!data.session) {
+			window.location.replace('/admin/acceso?next=%2Fadmin%2Fmessages');
+			return null;
+		}
+		return data.session.access_token;
+	}
+
+	function readBadge(read: boolean): HTMLSpanElement {
+		const badge = document.createElement('span');
+		badge.className = `wp-badge ${read ? 'published' : 'draft'}`;
+		badge.textContent = read ? 'Leído' : 'Sin leer';
+		return badge;
+	}
+
+	function render(messages: ContactMessage[]): void {
+		body.replaceChildren();
+		const unread = messages.filter(m => !m.read).length;
+		summary.textContent = messages.length === 0
+			? 'Los mensajes enviados desde el formulario público de contacto aparecerán aquí.'
+			: `${messages.length} ${messages.length === 1 ? 'mensaje' : 'mensajes'} · ${unread} sin leer`;
+
+		if (messages.length === 0) {
+			body.append(emptyTableRow(5, 'Todavía no hay mensajes de contacto.'));
+			return;
+		}
+
+		for (const message of messages) {
+			const row = document.createElement('tr');
+
+			const nameCell = document.createElement('td');
+			nameCell.className = message.read ? '' : 'font-semibold';
+			nameCell.textContent = message.name;
+
+			const emailCell = document.createElement('td');
+			const emailLink = document.createElement('a');
+			emailLink.href = `mailto:${message.email}`;
+			emailLink.className = 'wp-btn-link';
+			emailLink.textContent = message.email;
+			emailCell.append(emailLink);
+
+			const subjectCell = document.createElement('td');
+			const toggle = document.createElement('button');
+			toggle.type = 'button';
+			toggle.className = `${message.read ? '' : 'font-semibold'} wp-btn-link`;
+			toggle.textContent = message.subject;
+			toggle.setAttribute('aria-expanded', 'false');
+			subjectCell.append(toggle);
+
+			const dateCell = document.createElement('td');
+			dateCell.className = 'whitespace-nowrap text-[12px] text-wp-muted';
+			dateCell.textContent = formatAdminDate(message.created_at);
+
+			const readCell = document.createElement('td');
+
+			const detailRow = document.createElement('tr');
+			detailRow.hidden = true;
+			const detailCell = document.createElement('td');
+			detailCell.colSpan = 5;
+			detailCell.className = 'bg-[#f6f7f7]';
+			const detailText = document.createElement('p');
+			detailText.className = 'whitespace-pre-wrap text-[13px] leading-6 text-wp-text';
+			detailText.textContent = message.message;
+			const markRead = document.createElement('button');
+			markRead.type = 'button';
+			markRead.className = 'wp-btn-secondary mt-2';
+			markRead.textContent = message.read ? 'Marcar como no leído' : 'Marcar como leído';
+			markRead.addEventListener('click', async () => {
+				markRead.disabled = true;
+				try {
+					const token = await accessToken();
+					if (!token) return;
+					const response = await fetch(`/api/contact/${message.id}`, {
+						method: 'PATCH',
+						headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+						body: JSON.stringify({ read: !message.read }),
+					});
+					const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+					if (!response.ok) throw new Error(payload?.error?.message ?? 'No se pudo actualizar el mensaje.');
+					message.read = !message.read;
+					readCell.replaceChildren(readBadge(message.read));
+					markRead.textContent = message.read ? 'Marcar como no leído' : 'Marcar como leído';
+					nameCell.className = message.read ? '' : 'font-semibold';
+					toggle.className = `${message.read ? '' : 'font-semibold'} wp-btn-link`;
+					const left = messages.filter(m => !m.read).length;
+					summary.textContent = `${messages.length} ${messages.length === 1 ? 'mensaje' : 'mensajes'} · ${left} sin leer`;
+					notice.set('Estado del mensaje actualizado.', 'success');
+				} catch (error) {
+					notice.set(errorMessage(error, 'No se pudo actualizar el mensaje.'), 'error');
+				} finally {
+					markRead.disabled = false;
+				}
+			});
+			detailCell.append(detailText, markRead);
+			detailRow.append(detailCell);
+
+			toggle.addEventListener('click', () => {
+				detailRow.hidden = !detailRow.hidden;
+				toggle.setAttribute('aria-expanded', String(!detailRow.hidden));
+			});
+
+			readCell.append(readBadge(message.read));
+			row.append(nameCell, emailCell, subjectCell, dateCell, readCell);
+			body.append(row, detailRow);
+		}
+	}
+
+	try {
+		const token = await accessToken();
+		if (token) {
+			const { data, error } = await getBrowserBackend()
+				.from('contact_messages')
+				.select('id,name,email,subject,message,read,created_at')
+				.order('created_at', { ascending: false });
+			if (error) throw error;
+			render((data ?? []) as ContactMessage[]);
+		}
+	} catch (error) {
+		body.replaceChildren(emptyTableRow(5, 'No se pudieron cargar los mensajes.'));
+		notice.set(errorMessage(error, 'No se pudieron cargar los mensajes.'), 'error');
+	}
+</script>

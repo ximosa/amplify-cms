@@ -1,0 +1,108 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+export const prerender = false;
+---
+<Layout title="Contacto">
+  <section class="contact-page">
+    <div class="contact-info">
+      <span class="eyebrow"><i></i> ESCRÍBENOS</span>
+      <h1>Hablemos<span>.</span></h1>
+      <p>¿Tienes una idea, una pregunta o simplemente quieres decir hola? Escríbenos y te respondemos.</p>
+      <ul class="contact-details">
+        <li>✳ Respondemos en menos de 48 horas</li>
+        <li>✳ Todos los mensajes son leídos</li>
+      </ul>
+    </div>
+
+    <div class="contact-form-wrap">
+      <div id="contact-notice" hidden></div>
+      <form id="contact-form">
+        <div class="form-row">
+          <div>
+            <label for="c-name">Nombre *</label>
+            <input id="c-name" name="name" required maxlength="120" placeholder="Tu nombre" autocomplete="name" />
+          </div>
+          <div>
+            <label for="c-email">Correo electrónico *</label>
+            <input id="c-email" name="email" type="email" required placeholder="tu@correo.com" autocomplete="email" />
+          </div>
+        </div>
+        <label for="c-subject">Asunto *</label>
+        <input id="c-subject" name="subject" required maxlength="160" placeholder="¿De qué quieres hablar?" />
+        <label for="c-message">Mensaje *</label>
+        <textarea id="c-message" name="message" required rows="6" minlength="10" maxlength="3000" placeholder="Cuéntanos..."></textarea>
+        <p class="char-count">
+          <span id="c-count">0</span>/3000 caracteres
+        </p>
+        <!-- Honeypot anti-spam -->
+        <input name="website" type="text" style="display:none" tabindex="-1" autocomplete="off" />
+        <button type="submit" class="primary" id="c-submit">
+          <span id="c-label">Enviar mensaje</span>
+          <span aria-hidden="true">↗</span>
+        </button>
+      </form>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement;
+  const notice = document.getElementById('contact-notice') as HTMLElement;
+  const submitBtn = document.getElementById('c-submit') as HTMLButtonElement;
+  const submitLabel = document.getElementById('c-label') as HTMLElement;
+  const messageInput = document.getElementById('c-message') as HTMLTextAreaElement;
+  const charCount = document.getElementById('c-count') as HTMLElement;
+
+  messageInput.addEventListener('input', () => {
+    charCount.textContent = String(messageInput.value.length);
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    // Honeypot: si el campo oculto tiene valor, es un bot
+    const honeypot = form.querySelector<HTMLInputElement>('[name="website"]');
+    if (honeypot?.value) return;
+
+    submitBtn.disabled = true;
+    submitLabel.textContent = 'Enviando…';
+    notice.hidden = true;
+
+    try {
+      const data = {
+        name: (form.querySelector('[name="name"]') as HTMLInputElement).value.trim(),
+        email: (form.querySelector('[name="email"]') as HTMLInputElement).value.trim(),
+        subject: (form.querySelector('[name="subject"]') as HTMLInputElement).value.trim(),
+        message: messageInput.value.trim(),
+      };
+
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+
+      if (!response.ok) {
+        throw new Error(result?.error?.message ?? 'No se pudo enviar el mensaje.');
+      }
+
+      notice.textContent = '✓ Mensaje enviado. Te responderemos pronto.';
+      notice.className = 'contact-notice success';
+      notice.hidden = false;
+      form.reset();
+      charCount.textContent = '0';
+    } catch (error) {
+      notice.textContent = error instanceof Error
+        ? error.message
+        : 'No se pudo enviar el mensaje. Inténtalo de nuevo.';
+      notice.className = 'contact-notice error';
+      notice.hidden = false;
+    } finally {
+      submitBtn.disabled = false;
+      submitLabel.textContent = 'Enviar mensaje';
+    }
+  });
+</script>

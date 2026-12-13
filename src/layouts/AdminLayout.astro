@@ -46,7 +46,8 @@ const isPagesList = path === '/admin/pages' || isPageEdit;
 const isPages = isSection('/admin/pages');
 const isMenus = isSection('/admin/menus') || path === '/admin/menu';
 const isAppearance = isMenus;
-const isTools = isSection('/admin/content-types');
+const isTools = isSection('/admin/content-types') || isSection('/admin/messages');
+const isMessages = isSection('/admin/messages');
 const isUsers = isSection('/admin/roles');
 const isMedia = isSection('/admin/media');
 const isSettings = isSection('/admin/settings');
@@ -247,6 +248,7 @@ const isSettings = isSection('/admin/settings');
 					</summary>
 					<div data-nav-submenu class="pb-1">
 						<a href="/admin/content-types" class={navSubItem(path === '/admin/content-types')} aria-current={path === '/admin/content-types' ? 'page' : undefined}>Tipos de contenido</a>
+						<a href="/admin/messages" class={navSubItem(isMessages)} aria-current={isMessages ? 'page' : undefined}>Mensajes</a>
 					</div>
 				</details>
 
