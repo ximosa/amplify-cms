@@ -7,8 +7,12 @@ export const MEDIA_URL_TTL_SECONDS = 60 * 60;
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const MEDIA_URL_PATTERN = new RegExp(`/api/media/(${UUID})`, 'gi');
+// Cualquier atributo src (en cualquier etiqueta y posición) cuyo valor sea
+// la URL estable /api/media/<uuid>. El espacio inicial evita falsos
+// positivos como data-src. No depende del orden de atributos que emita el
+// sanitizador (hoy serializa <img src="…" alt="…" loading="lazy">).
 const MEDIA_IMG_SRC_PATTERN = new RegExp(
-	`(<img\\b[^>]*?\\bsrc\\s*=\\s*["'])/api/media/(${UUID})(["'])`,
+	`(\\ssrc\\s*=\\s*["'])/api/media/(${UUID})(["'])`,
 	'gi',
 );
 

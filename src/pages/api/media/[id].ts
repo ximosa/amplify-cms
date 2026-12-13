@@ -15,8 +15,10 @@ function mediaNotFound(): AppError {
 }
 
 /**
- * Devuelve una URL prefirmada de lectura para el dueño de la imagen.
- * RLS de media_assets garantiza que solo el owner puede leer la fila.
+ * Redirige (302) a la URL prefirmada de lectura en S3 para el dueño de la
+ * imagen, de modo que un <img src="/api/media/<id>"> cargue la imagen
+ * directamente desde S3. RLS de media_assets garantiza que solo el owner
+ * puede leer la fila.
  */
 export const GET: APIRoute = async ({ params, request }) => {
 	try {
@@ -32,7 +34,7 @@ export const GET: APIRoute = async ({ params, request }) => {
 		const url = await presignMediaKey(data.s3_key).catch(error => {
 			throw normalizeStorageError(error);
 		});
-		return Response.json({ media: { id: data.id, url } });
+		return Response.redirect(url, 302);
 	} catch (error) {
 		return apiErrorResponse(error);
 	}
