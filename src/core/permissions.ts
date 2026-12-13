@@ -14,11 +14,12 @@ export type RoleSlug = 'super_admin' | 'editor' | 'author' | 'reader';
 
 /**
  * Verifica si un usuario tiene al menos el rol requerido (o superior).
- * userRoles es la lista de slugs de roles del usuario.
+ * userRoles es la lista de slugs de roles del usuario. La jerarquía se
+ * consulta desde el rol del usuario: super_admin incluye author, pero
+ * author no incluye super_admin.
  */
 export function hasRole(userRoles: string[], requiredRole: RoleSlug): boolean {
-  const allowed = ROLE_HIERARCHY[requiredRole] ?? [requiredRole];
-  return userRoles.some((r) => allowed.includes(r));
+  return userRoles.some((r) => (ROLE_HIERARCHY[r] ?? []).includes(requiredRole));
 }
 
 /**
