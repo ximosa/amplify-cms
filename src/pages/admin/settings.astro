@@ -1,0 +1,114 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+export const prerender = false;
+---
+<AdminLayout title="Ajustes generales">
+	<div class="mx-auto max-w-[1440px] px-4 py-5 md:px-6 md:py-6">
+		<div class="mb-5">
+			<h1 class="text-[23px] font-normal leading-tight text-wp-text">Ajustes generales</h1>
+			<p class="mt-1 max-w-2xl text-[13px] leading-6 text-wp-muted">
+				Título y descripción del sitio que se muestran en el encabezado, el título de la pestaña y las metas sociales. Solo el rol superadministrador puede guardar cambios.
+			</p>
+		</div>
+
+		<div id="notice" class="wp-notice mb-4" role="status" aria-live="polite" hidden></div>
+
+		<section class="wp-card max-w-2xl p-4" aria-labelledby="settings-form-heading">
+			<h2 id="settings-form-heading" class="text-[15px] font-semibold text-wp-text">Información del sitio</h2>
+			<form id="settings-form" class="mt-3 space-y-4">
+				<div>
+					<label class="wp-label" for="setting-site-title">Título del sitio</label>
+					<input id="setting-site-title" name="site_title" class="wp-input" required maxlength="100" placeholder="Por ejemplo, Cuaderno" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-site-description">Descripción del sitio</label>
+					<textarea id="setting-site-description" name="site_description" class="wp-textarea" rows="4" maxlength="300" placeholder="Una frase breve sobre de qué trata el sitio" disabled></textarea>
+					<p class="mt-1 text-right text-[11px] text-wp-muted"><span id="description-counter">0</span>/300</p>
+				</div>
+				<div class="flex justify-end">
+					<button id="settings-save" class="wp-btn-primary" type="submit" disabled>Guardar cambios</button>
+				</div>
+			</form>
+		</section>
+	</div>
+</AdminLayout>
+
+<script>
+	import { getCurrentSession } from '../../features/auth/auth.service';
+	import { errorMessage } from '../../core/errors';
+	import { adminNotice } from '../../features/admin/ui';
+
+	const notice = adminNotice();
+	const form = document.getElementById('settings-form') as HTMLFormElement;
+	const titleInput = document.getElementById('setting-site-title') as HTMLInputElement;
+	const descriptionInput = document.getElementById('setting-site-description') as HTMLTextAreaElement;
+	const counter = document.getElementById('description-counter') as HTMLElement;
+	const saveButton = document.getElementById('settings-save') as HTMLButtonElement;
+
+	function updateCounter(): void {
+		counter.textContent = String(descriptionInput.value.length);
+	}
+
+	descriptionInput.addEventListener('input', updateCounter);
+
+	async function accessToken(): Promise<string | null> {
+		const { data, error } = await getCurrentSession();
+		if (error) throw error;
+		if (!data.session) {
+			window.location.replace('/admin/acceso?next=%2Fadmin%2Fsettings');
+			return null;
+		}
+		return data.session.access_token;
+	}
+
+	async function loadSettings(): Promise<void> {
+		try {
+			const response = await fetch('/api/settings', { headers: { Accept: 'application/json' } });
+			const payload = await response.json().catch(() => null) as {
+				settings?: { site_title?: string; site_description?: string };
+				error?: { message?: string };
+			} | null;
+			if (!response.ok) throw new Error(payload?.error?.message ?? 'No se pudieron cargar los ajustes.');
+			titleInput.value = payload?.settings?.site_title ?? '';
+			descriptionInput.value = payload?.settings?.site_description ?? '';
+			updateCounter();
+			titleInput.disabled = false;
+			descriptionInput.disabled = false;
+			saveButton.disabled = false;
+		} catch (error) {
+			notice.set(errorMessage(error, 'No se pudieron cargar los ajustes.'), 'error');
+		}
+	}
+
+	form.addEventListener('submit', async event => {
+		event.preventDefault();
+		saveButton.disabled = true;
+		notice.clear();
+		try {
+			const token = await accessToken();
+			if (!token) return;
+			const response = await fetch('/api/settings', {
+				method: 'PUT',
+				headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					site_title: titleInput.value.trim(),
+					site_description: descriptionInput.value.trim(),
+				}),
+			});
+			const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+			if (response.status === 403) {
+				notice.set('No tienes permisos para cambiar los ajustes.', 'error');
+				return;
+			}
+			if (!response.ok) throw new Error(payload?.error?.message ?? 'No se pudieron guardar los ajustes.');
+			notice.set('Ajustes guardados correctamente.', 'success');
+		} catch (error) {
+			notice.set(errorMessage(error, 'No se pudieron guardar los ajustes.'), 'error');
+		} finally {
+			saveButton.disabled = false;
+		}
+	});
+
+	await loadSettings();
+</script>

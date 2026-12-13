@@ -8,7 +8,7 @@
   "backend": {
     "auth": {
       "appName": "Mi CMS",
-      "emailAndPassword": { "enabled": true }
+      "emailAndPassword": { "enabled": true, "disableSignUp": true }
     }
   }
 }

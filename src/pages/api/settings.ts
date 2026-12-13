@@ -1,0 +1,79 @@
+import type { APIRoute } from 'astro';
+import { AppError, normalizeBackendError } from '../../core/errors';
+import { apiErrorResponse, apiValidationResponse } from '../../core/api-response';
+import { requiredAuthorizationToken } from '../../core/auth-token';
+import { hasPermission } from '../../core/permissions';
+import { getUserRoleSlugs } from '../../features/roles/compose';
+import { getUserBackend } from '../../services/backend/server';
+import { getSiteSettings } from '../../features/settings/site-settings.server';
+
+export const prerender = false;
+
+const TITLE_MAX_LENGTH = 100;
+const DESCRIPTION_MAX_LENGTH = 300;
+
+async function readJson(request: Request): Promise<unknown> {
+	try { return await request.json(); }
+	catch { throw new AppError('El cuerpo debe contener JSON válido.', 'INVALID_JSON', 400); }
+}
+
+/** Ajustes públicos del sitio (sin autenticación). */
+export const GET: APIRoute = async () => {
+	try {
+		const settings = await getSiteSettings();
+		return Response.json({ settings });
+	} catch (error) {
+		return apiErrorResponse(error);
+	}
+};
+
+/** Actualiza los ajustes del sitio. Requiere sesión con rol super_admin. */
+export const PUT: APIRoute = async ({ request }) => {
+	try {
+		const token = requiredAuthorizationToken(request);
+		const userRoles = await getUserRoleSlugs(token);
+		if (!hasPermission(userRoles, 'site:configure')) {
+			return Response.json(
+				{ error: { code: 'INSUFFICIENT_ROLE', message: 'No tienes permisos para cambiar los ajustes.' } },
+				{ status: 403 },
+			);
+		}
+
+		const body = (await readJson(request)) as { site_title?: unknown; site_description?: unknown };
+		const rows: Array<{ key: string; value: string; updated_at: string }> = [];
+		const now = new Date().toISOString();
+
+		if (body.site_title !== undefined) {
+			if (typeof body.site_title !== 'string' || !body.site_title.trim()) {
+				return apiValidationResponse('El título del sitio no puede estar vacío.');
+			}
+			if (body.site_title.trim().length > TITLE_MAX_LENGTH) {
+				return apiValidationResponse(`El título del sitio no puede superar los ${TITLE_MAX_LENGTH} caracteres.`);
+			}
+			rows.push({ key: 'site_title', value: body.site_title.trim(), updated_at: now });
+		}
+
+		if (body.site_description !== undefined) {
+			if (typeof body.site_description !== 'string') {
+				return apiValidationResponse('La descripción del sitio debe ser un texto.');
+			}
+			if (body.site_description.trim().length > DESCRIPTION_MAX_LENGTH) {
+				return apiValidationResponse(`La descripción del sitio no puede superar los ${DESCRIPTION_MAX_LENGTH} caracteres.`);
+			}
+			rows.push({ key: 'site_description', value: body.site_description.trim(), updated_at: now });
+		}
+
+		if (rows.length === 0) {
+			return apiValidationResponse('No hay ajustes que guardar.');
+		}
+
+		const { error } = await getUserBackend(token)
+			.from('site_settings')
+			.upsert(rows, { onConflict: 'key' });
+		if (error) throw normalizeBackendError(error);
+
+		return Response.json({ ok: true });
+	} catch (error) {
+		return apiErrorResponse(error);
+	}
+};

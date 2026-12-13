@@ -1,6 +1,6 @@
 ---
 import AdminIcon from '../components/admin/AdminIcon.astro';
-import { siteConfig } from '../config/site';
+import { getSiteSettings } from '../features/settings/site-settings.server';
 import '../styles/app.css';
 
 interface Props {
@@ -9,7 +9,8 @@ interface Props {
 
 const { title = 'Escritorio' } = Astro.props;
 const path = Astro.url.pathname;
-const pageTitle = `${title} — ${siteConfig.name}`;
+const { site_title: siteName } = await getSiteSettings();
+const pageTitle = `${title} — ${siteName}`;
 
 const navItem = (isActive: boolean) =>
 	`flex items-center gap-2.5 px-3 py-2 text-[13px] leading-5 no-underline transition-colors ${
@@ -48,6 +49,7 @@ const isAppearance = isMenus;
 const isTools = isSection('/admin/content-types');
 const isUsers = isSection('/admin/roles');
 const isMedia = isSection('/admin/media');
+const isSettings = isSection('/admin/settings');
 ---
 <!doctype html>
 <html lang="es">
@@ -79,7 +81,7 @@ const isMedia = isSection('/admin/media');
 
 					<a href="/" class="hidden items-center gap-1.5 rounded px-2 py-1 no-underline hover:bg-[#2c3338] hover:text-[#72aee6] sm:flex" title="Ir al sitio">
 						<AdminIcon name="home" class="h-4 w-4" />
-						<span class="max-w-32 truncate">{siteConfig.name}</span>
+						<span class="max-w-32 truncate">{siteName}</span>
 					</a>
 
 					<a href="/admin" class="rounded px-2 py-1 no-underline hover:bg-[#2c3338] hover:text-[#72aee6]">Escritorio</a>
@@ -157,7 +159,7 @@ const isMedia = isSection('/admin/media');
 			aria-label="Menú de administración"
 		>
 			<div class="flex h-10 shrink-0 items-center justify-between px-2">
-				<span data-nav-label class="truncate px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#a7aaad]">Cuaderno CMS</span>
+				<span data-nav-label class="truncate px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#a7aaad]">{siteName} CMS</span>
 				<button
 					id="admin-sidebar-collapse"
 					type="button"
@@ -248,10 +250,10 @@ const isMedia = isSection('/admin/media');
 					</div>
 				</details>
 
-				<span class={`${navItem(false)} cursor-not-allowed text-[#a7aaad] opacity-70`} title="Aún no hay módulo de ajustes" aria-disabled="true">
+				<a href="/admin/settings" class={navItem(isSettings)} aria-current={isSettings ? 'page' : undefined} title="Ajustes">
 					<AdminIcon name="settings" class="h-4 w-4 shrink-0" />
 					<span data-nav-label class="truncate">Ajustes</span>
-				</span>
+				</a>
 			</nav>
 		</aside>
 

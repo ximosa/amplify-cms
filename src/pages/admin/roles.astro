@@ -52,6 +52,29 @@ export const prerender = false;
 				</div>
 			</div>
 
+			<div class="space-y-5">
+			<section class="wp-card p-4" aria-labelledby="create-user-heading">
+				<h2 id="create-user-heading" class="text-[15px] font-semibold text-wp-text">Crear nuevo usuario</h2>
+				<form id="create-user-form" class="mt-3 space-y-3">
+					<div>
+						<label class="wp-label" for="new-user-email">Correo electrónico</label>
+						<input id="new-user-email" name="email" class="wp-input" type="email" autocomplete="email" required maxlength="254" />
+					</div>
+					<div>
+						<label class="wp-label" for="new-user-password">Contraseña temporal</label>
+						<input id="new-user-password" name="password" class="wp-input" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+						<p class="mt-1 text-[11px] leading-5 text-wp-muted">El usuario deberá cambiarla al entrar.</p>
+					</div>
+					<div>
+						<label class="wp-label" for="new-user-role">Rol inicial</label>
+						<select id="new-user-role" name="role_id" class="wp-select">
+							<option value="">Sin asignar</option>
+						</select>
+					</div>
+					<button id="create-user-button" class="wp-btn-primary w-full" type="submit">Crear usuario</button>
+				</form>
+			</section>
+
 			<section class="wp-card p-4" aria-labelledby="assign-heading">
 				<h2 id="assign-heading" class="text-[15px] font-semibold text-wp-text">Asignar rol a usuario</h2>
 				<form id="assign-form" class="mt-3 space-y-3">
@@ -73,6 +96,7 @@ export const prerender = false;
 					</p>
 				</form>
 			</section>
+			</div>
 		</div>
 	</div>
 </AdminLayout>
@@ -106,6 +130,9 @@ export const prerender = false;
 	const roleSelect = document.getElementById('role-select') as HTMLSelectElement;
 	const assignForm = document.getElementById('assign-form') as HTMLFormElement;
 	const assignButton = document.getElementById('assign-button') as HTMLButtonElement;
+	const createUserForm = document.getElementById('create-user-form') as HTMLFormElement;
+	const createUserButton = document.getElementById('create-user-button') as HTMLButtonElement;
+	const newUserRoleSelect = document.getElementById('new-user-role') as HTMLSelectElement;
 
 	let accessToken = '';
 	let roles: Role[] = [];
@@ -273,6 +300,12 @@ export const prerender = false;
 				option.textContent = role.name;
 				roleSelect.append(option);
 			}
+			for (const role of roles) {
+				const option = document.createElement('option');
+				option.value = String(role.id);
+				option.textContent = role.name;
+				newUserRoleSelect.append(option);
+			}
 
 			await refreshUsers();
 		} catch (error) {
@@ -291,6 +324,47 @@ export const prerender = false;
 	}
 
 	usersSearch.addEventListener('input', renderUsers);
+
+	createUserForm.addEventListener('submit', async event => {
+		event.preventDefault();
+		const values = new FormData(createUserForm);
+		const email = String(values.get('email')).trim();
+		const roleId = String(values.get('role_id') ?? '');
+		createUserButton.disabled = true;
+		let createdUserId: string | null = null;
+		try {
+			const response = await fetch('/api/admin/users', {
+				method: 'POST',
+				headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+				body: JSON.stringify({ email, password: String(values.get('password')) }),
+			});
+			const result = await response.json().catch(() => null) as { user?: { id?: string }; error?: { message?: string } } | null;
+			if (!response.ok || !result?.user?.id) throw new Error(result?.error?.message ?? 'No se pudo crear el usuario.');
+			createdUserId = result.user.id;
+			createUserForm.reset();
+
+			if (roleId) {
+				const assignment = await fetch('/api/user-roles', {
+					method: 'POST',
+					headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+					body: JSON.stringify({ user_id: createdUserId, role_id: Number(roleId) }),
+				});
+				const assignmentResult = await assignment.json().catch(() => null) as { error?: { message?: string } } | null;
+				if (!assignment.ok) throw new Error(assignmentResult?.error?.message ?? 'No se pudo asignar el rol inicial.');
+			}
+			await refreshUsers();
+			notice.set(roleId ? 'Usuario creado y rol inicial asignado.' : 'Usuario creado correctamente.', 'success');
+		} catch (error) {
+			if (createdUserId) {
+				await refreshUsers().catch(() => undefined);
+				notice.set(`Usuario creado, pero no se pudo completar la asignación del rol: ${errorMessage(error, 'error desconocido')}`, 'error');
+			} else {
+				notice.set(errorMessage(error, 'No se pudo crear el usuario.'), 'error');
+			}
+		} finally {
+			createUserButton.disabled = false;
+		}
+	});
 
 	assignForm.addEventListener('submit', async event => {
 		event.preventDefault();
