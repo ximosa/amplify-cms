@@ -108,6 +108,8 @@ export const prerender = false;
 		};
 	}
 
+	let mediaTotals = { total: 0, totalBytes: 0 };
+
 	const dateFormat = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 	const dateTimeFormat = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
 	const numberFormat = new Intl.NumberFormat('es-ES');
@@ -240,8 +242,58 @@ export const prerender = false;
 			meta.className = 'text-[11px] leading-4 text-wp-muted';
 			meta.textContent = `${formatBytes(item.sizeBytes)} · ${formatDate(item.createdAt)}`;
 			copy.append(name, meta);
-			row.append(preview, copy);
+
+			const remove = document.createElement('button');
+			remove.type = 'button';
+			remove.className = 'wp-btn-link-danger inline-flex shrink-0 items-center gap-1';
+			remove.title = `Eliminar ${item.fileName}`;
+			remove.setAttribute('aria-label', `Eliminar ${item.fileName}`);
+			const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+			icon.setAttribute('class', 'h-3.5 w-3.5 shrink-0');
+			icon.setAttribute('viewBox', '0 0 24 24');
+			icon.setAttribute('fill', 'none');
+			icon.setAttribute('stroke', 'currentColor');
+			icon.setAttribute('stroke-width', '1.7');
+			icon.setAttribute('stroke-linecap', 'round');
+			icon.setAttribute('stroke-linejoin', 'round');
+			icon.setAttribute('aria-hidden', 'true');
+			icon.innerHTML = '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 15H6L5 6"/><path d="M10 11v6M14 11v6"/>';
+			const removeLabel = document.createElement('span');
+			removeLabel.textContent = 'Eliminar';
+			remove.append(icon, removeLabel);
+			remove.addEventListener('click', () => { void deleteMedia(item, row, remove); });
+
+			row.append(preview, copy, remove);
 			list.append(row);
+		}
+	}
+
+	async function deleteMedia(item: DashboardMedia, row: HTMLLIElement, button: HTMLButtonElement): Promise<void> {
+		if (!confirm(`¿Eliminar la imagen «${item.fileName}»? Se borrará de la biblioteca y del almacenamiento; los posts que la enlacen dejarán de mostrarla.`)) return;
+		button.disabled = true;
+		try {
+			const token = await accessToken();
+			if (!token) return;
+			const response = await fetch(`/api/media/${item.id}`, {
+				method: 'DELETE',
+				headers: { Authorization: `Bearer ${token}` },
+			});
+			const result = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+			if (!response.ok) throw new Error(result?.error?.message ?? 'No se pudo eliminar la imagen.');
+			const list = row.parentElement;
+			row.remove();
+			if (list && list.childElementCount === 0) {
+				list.append(emptyItem('Todavía no hay archivos en la biblioteca.'));
+			}
+			mediaTotals = {
+				total: Math.max(0, mediaTotals.total - 1),
+				totalBytes: Math.max(0, mediaTotals.totalBytes - (item.sizeBytes ?? 0)),
+			};
+			setMetric('media', numberFormat.format(mediaTotals.total), `${formatBytes(mediaTotals.totalBytes)} en almacenamiento`);
+			clearError();
+		} catch (error) {
+			button.disabled = false;
+			showError(errorMessage(error, 'No se pudo eliminar la imagen.'));
 		}
 	}
 
@@ -335,6 +387,7 @@ export const prerender = false;
 			dateLabel: 'updated',
 		});
 
+		mediaTotals = { total: data.media.total, totalBytes: data.media.totalBytes };
 		renderMediaList(data.media.recent);
 		renderHealth(data);
 		applyQuickDraftPermission(data.user.roles);
