@@ -76,7 +76,7 @@ const pageHref = (targetPage: number) => {
 };
 ---
 <Layout title="Lecturas">
-	<section class:list={['hero', heroImageUrl && 'has-bg']}>{heroImageUrl && <img class="home-hero-bg" src={heroImageUrl} alt="" loading="eager" />}<div class="hero-copy"><span class="eyebrow"><i></i> {settings.homepage_hero_eyebrow}</span><h1>{settings.homepage_hero_title}</h1><p>{settings.homepage_hero_subtitle}</p><a class="hero-link" href={settings.homepage_cta_href || '#articulos'}>{settings.homepage_cta_label} <span>↓</span></a></div><div class="hero-art" aria-label="Ilustración editorial abstracta"><div class="sun"></div><div class="art-label">NOTAS<br />AL MARGEN</div><div class="arc arc-one"></div><div class="arc arc-two"></div><div class="art-leaf"></div><div class="art-line"></div><span class="art-dot">✳</span></div><div class="hero-index"><span>{heroRangeLabel}</span><span>LECTURAS PARA HOY</span></div></section>
+	<section class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> {settings.homepage_hero_eyebrow}</span><h1>{settings.homepage_hero_title}</h1><p>{settings.homepage_hero_subtitle}</p><a class="hero-link" href={settings.homepage_cta_href || '#articulos'}>{settings.homepage_cta_label} <span>↓</span></a></div><div class="hero-art" aria-label="Ilustración editorial abstracta">{heroImageUrl ? <img class="home-hero-art-img" src={heroImageUrl} alt="" loading="eager" /> : <><div class="sun"></div><div class="art-label">NOTAS<br />AL MARGEN</div><div class="arc arc-one"></div><div class="arc arc-two"></div><div class="art-leaf"></div><div class="art-line"></div><span class="art-dot">✳</span></>}</div><div class="hero-index"><span>{heroRangeLabel}</span><span>LECTURAS PARA HOY</span></div></section>
 	{(settings.homepage_about_title || settings.homepage_about_body) &&
 	<section class:list={['home-about', aboutImageUrl && 'has-image']}>
 		<div class="home-about-inner">
@@ -124,27 +124,12 @@ const pageHref = (targetPage: number) => {
 </Layout>
 
 <style>
-	.hero.has-bg { position: relative; }
-	.home-hero-bg {
-		position: absolute;
-		inset: 0;
+	.home-hero-art-img {
+		display: block;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
 	}
-	.hero.has-bg::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: rgba(26, 26, 26, 0.55);
-	}
-	.hero.has-bg .hero-copy,
-	.hero.has-bg .hero-art,
-	.hero.has-bg .hero-index { position: relative; z-index: 1; }
-	.hero.has-bg .eyebrow { color: rgba(255, 255, 255, 0.75); }
-	.hero.has-bg .hero-copy h1 { color: #fff; }
-	.hero.has-bg .hero-copy p { color: rgba(255, 255, 255, 0.82); }
-	.hero.has-bg .hero-link { color: #fff; }
 	.home-about {
 		max-width: 1160px;
 		margin: 0 auto;
