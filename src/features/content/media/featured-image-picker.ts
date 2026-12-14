@@ -33,6 +33,23 @@ export interface FeaturedImagePickerIds {
 	upload?: string;
 }
 
+/** IDs completos para una instancia del picker con prefijo propio (componente FeaturedImagePicker). */
+export function featuredImagePickerIds(prefix: string): FeaturedImagePickerIds {
+	return {
+		input: `${prefix}-id`,
+		preview: `${prefix}-preview`,
+		empty: `${prefix}-empty`,
+		select: `${prefix}-select`,
+		remove: `${prefix}-remove`,
+		dialog: `${prefix}-dialog`,
+		close: `${prefix}-close`,
+		library: `${prefix}-library`,
+		libraryStatus: `${prefix}-library-status`,
+		status: `${prefix}-status`,
+		upload: `${prefix}-upload`,
+	};
+}
+
 const DEFAULT_IDS: Required<Omit<FeaturedImagePickerIds, 'upload'>> = {
 	input: 'featured-image-id',
 	preview: 'featured-image-preview',
