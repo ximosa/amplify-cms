@@ -31,7 +31,7 @@ export const prerender = false;
 </AdminLayout>
 
 <script>
-	import { getCurrentSession } from '../../features/auth/auth.service';
+	import { getCurrentSession, guardAdminSession, signOut } from '../../features/auth/auth.service';
 	import { errorMessage } from '../../core/errors';
 
 	interface MediaItem {
@@ -86,13 +86,18 @@ export const prerender = false;
 	}
 
 	async function accessToken(): Promise<string | null> {
+		if (!(await guardAdminSession('/admin/media'))) return null;
 		const { data, error } = await getCurrentSession();
 		if (error) throw error;
-		if (!data.session) {
+		const token = data.session?.access_token;
+		if (!token) {
+			// Sesión sin token utilizable (p. ej. de otro backend): limpiarla
+			// antes de redirigir para no rebotar acceso ↔ medios en bucle.
+			await signOut().catch(() => undefined);
 			window.location.replace('/admin/acceso?next=%2Fadmin%2Fmedia');
 			return null;
 		}
-		return data.session.access_token;
+		return token;
 	}
 
 	function mediaCard(item: MediaItem): HTMLElement {
@@ -243,6 +248,11 @@ export const prerender = false;
 			const payload = await response.json().catch(() => null) as MediaResponse | { error?: { message?: string } } | null;
 			if (!response.ok) {
 				if (response.status === 401 || response.status === 403) {
+					// El token ya no es válido para este backend (p. ej. es de
+					// otro entorno): cerrar la sesión local antes de volver a
+					// acceso, o acceso rebotará a esta página en bucle al ver
+					// una sesión almacenada que la API rechaza.
+					await signOut().catch(() => undefined);
 					window.location.replace('/admin/acceso?next=%2Fadmin%2Fmedia');
 					return;
 				}
