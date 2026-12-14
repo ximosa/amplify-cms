@@ -45,7 +45,7 @@ const isPageEdit = /^\/admin\/pages\/[^/]+\/edit\/?$/.test(path);
 const isPagesList = path === '/admin/pages' || isPageEdit;
 const isPages = isSection('/admin/pages');
 const isMenus = isSection('/admin/menus') || path === '/admin/menu';
-const isAppearance = isMenus;
+const isAppearance = isMenus || isSection('/admin/settings');
 const isTools = isSection('/admin/content-types') || isSection('/admin/messages');
 const isMessages = isSection('/admin/messages');
 const isUsers = isSection('/admin/roles');
@@ -232,6 +232,7 @@ const isSettings = isSection('/admin/settings');
 					</summary>
 					<div data-nav-submenu class="pb-1">
 						<a href="/admin/menus" class={navSubItem(isMenus)} aria-current={isMenus ? 'page' : undefined}>Menús</a>
+						<a href="/admin/settings#homepage" class={navSubItem(isSettings)} aria-current={isSettings ? 'page' : undefined}>Página de inicio</a>
 					</div>
 				</details>
 

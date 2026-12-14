@@ -37,6 +37,39 @@ export const prerender = false;
 					<input id="setting-footer-copyright" name="footer_copyright" class="wp-input" maxlength="160" placeholder="Hecho para leerse sin prisa" disabled />
 					<p class="mt-1 text-[11px] text-wp-muted">Aparece junto al año actual: «&#123;texto&#125; · © 2026».</p>
 				</div>
+				<h2 id="homepage" class="mt-6 border-t border-wp-border pt-5 text-[15px] font-semibold text-wp-text">Página de inicio</h2>
+				<div>
+					<label class="wp-label" for="setting-homepage-hero-eyebrow">Eyebrow del hero</label>
+					<input id="setting-homepage-hero-eyebrow" name="homepage_hero_eyebrow" class="wp-input" maxlength="80" placeholder="IDEAS QUE TOMAN FORMA" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-hero-title">Título principal del hero</label>
+					<input id="setting-homepage-hero-title" name="homepage_hero_title" class="wp-input" maxlength="200" placeholder="Un lugar para pensar mejor." disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-hero-subtitle">Subtítulo del hero</label>
+					<textarea id="setting-homepage-hero-subtitle" name="homepage_hero_subtitle" class="wp-textarea" rows="3" maxlength="400" placeholder="Párrafo de apoyo bajo el título." disabled></textarea>
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-cta-label">Texto del botón CTA</label>
+					<input id="setting-homepage-cta-label" name="homepage_cta_label" class="wp-input" maxlength="80" placeholder="Explorar artículos" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-cta-href">URL del botón CTA</label>
+					<input id="setting-homepage-cta-href" name="homepage_cta_href" class="wp-input" maxlength="300" placeholder="#articulos o /blog" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-section-eyebrow">Eyebrow de la sección de artículos</label>
+					<input id="setting-homepage-section-eyebrow" name="homepage_section_eyebrow" class="wp-input" maxlength="80" placeholder="EL CUADERNO" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-section-heading">Título de la sección de artículos</label>
+					<input id="setting-homepage-section-heading" name="homepage_section_heading" class="wp-input" maxlength="200" placeholder="Últimas lecturas" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-section-subtext">Subtexto de la sección de artículos</label>
+					<textarea id="setting-homepage-section-subtext" name="homepage_section_subtext" class="wp-textarea" rows="2" maxlength="400" placeholder="Ideas para llevar contigo. Escritas con calma." disabled></textarea>
+				</div>
 				<div class="flex justify-end">
 					<button id="settings-save" class="wp-btn-primary" type="submit" disabled>Guardar cambios</button>
 				</div>
@@ -57,6 +90,14 @@ export const prerender = false;
 	const counter = document.getElementById('description-counter') as HTMLElement;
 	const footerTaglineInput = document.getElementById('setting-footer-tagline') as HTMLInputElement;
 	const footerCopyrightInput = document.getElementById('setting-footer-copyright') as HTMLInputElement;
+	const homepageHeroEyebrowInput = document.getElementById('setting-homepage-hero-eyebrow') as HTMLInputElement;
+	const homepageHeroTitleInput = document.getElementById('setting-homepage-hero-title') as HTMLInputElement;
+	const homepageHeroSubtitleInput = document.getElementById('setting-homepage-hero-subtitle') as HTMLTextAreaElement;
+	const homepageCtaLabelInput = document.getElementById('setting-homepage-cta-label') as HTMLInputElement;
+	const homepageCtaHrefInput = document.getElementById('setting-homepage-cta-href') as HTMLInputElement;
+	const homepageSectionEyebrowInput = document.getElementById('setting-homepage-section-eyebrow') as HTMLInputElement;
+	const homepageSectionHeadingInput = document.getElementById('setting-homepage-section-heading') as HTMLInputElement;
+	const homepageSectionSubtextInput = document.getElementById('setting-homepage-section-subtext') as HTMLTextAreaElement;
 	const saveButton = document.getElementById('settings-save') as HTMLButtonElement;
 
 	function updateCounter(): void {
@@ -84,6 +125,14 @@ export const prerender = false;
 					site_description?: string;
 					footer_tagline?: string;
 					footer_copyright?: string;
+					homepage_hero_eyebrow?: string;
+					homepage_hero_title?: string;
+					homepage_hero_subtitle?: string;
+					homepage_cta_label?: string;
+					homepage_cta_href?: string;
+					homepage_section_eyebrow?: string;
+					homepage_section_heading?: string;
+					homepage_section_subtext?: string;
 				};
 				error?: { message?: string };
 			} | null;
@@ -92,11 +141,27 @@ export const prerender = false;
 			descriptionInput.value = payload?.settings?.site_description ?? '';
 			footerTaglineInput.value = payload?.settings?.footer_tagline ?? '';
 			footerCopyrightInput.value = payload?.settings?.footer_copyright ?? '';
+			homepageHeroEyebrowInput.value = payload?.settings?.homepage_hero_eyebrow ?? '';
+			homepageHeroTitleInput.value = payload?.settings?.homepage_hero_title ?? '';
+			homepageHeroSubtitleInput.value = payload?.settings?.homepage_hero_subtitle ?? '';
+			homepageCtaLabelInput.value = payload?.settings?.homepage_cta_label ?? '';
+			homepageCtaHrefInput.value = payload?.settings?.homepage_cta_href ?? '';
+			homepageSectionEyebrowInput.value = payload?.settings?.homepage_section_eyebrow ?? '';
+			homepageSectionHeadingInput.value = payload?.settings?.homepage_section_heading ?? '';
+			homepageSectionSubtextInput.value = payload?.settings?.homepage_section_subtext ?? '';
 			updateCounter();
 			titleInput.disabled = false;
 			descriptionInput.disabled = false;
 			footerTaglineInput.disabled = false;
 			footerCopyrightInput.disabled = false;
+			homepageHeroEyebrowInput.disabled = false;
+			homepageHeroTitleInput.disabled = false;
+			homepageHeroSubtitleInput.disabled = false;
+			homepageCtaLabelInput.disabled = false;
+			homepageCtaHrefInput.disabled = false;
+			homepageSectionEyebrowInput.disabled = false;
+			homepageSectionHeadingInput.disabled = false;
+			homepageSectionSubtextInput.disabled = false;
 			saveButton.disabled = false;
 		} catch (error) {
 			notice.set(errorMessage(error, 'No se pudieron cargar los ajustes.'), 'error');
@@ -118,6 +183,14 @@ export const prerender = false;
 					site_description: descriptionInput.value.trim(),
 					footer_tagline: footerTaglineInput.value.trim(),
 					footer_copyright: footerCopyrightInput.value.trim(),
+					homepage_hero_eyebrow: homepageHeroEyebrowInput.value.trim(),
+					homepage_hero_title: homepageHeroTitleInput.value.trim(),
+					homepage_hero_subtitle: homepageHeroSubtitleInput.value.trim(),
+					homepage_cta_label: homepageCtaLabelInput.value.trim(),
+					homepage_cta_href: homepageCtaHrefInput.value.trim(),
+					homepage_section_eyebrow: homepageSectionEyebrowInput.value.trim(),
+					homepage_section_heading: homepageSectionHeadingInput.value.trim(),
+					homepage_section_subtext: homepageSectionSubtextInput.value.trim(),
 				}),
 			});
 			const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;

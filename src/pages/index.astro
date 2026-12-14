@@ -5,8 +5,10 @@ import { serverPostService } from '../features/content/posts/compose.server';
 import { formatDate } from '../core/format-date';
 import { extractPostExcerpt, firstPostImageMarkup } from '../features/content/editor/content-sanitizer';
 import { resolveMediaIdUrls, resolveMediaUrlsBatch } from '../features/content/media/media.server';
+import { getSiteSettings } from '../features/settings/site-settings.server';
 import type { Post } from '../features/content/posts/post.types';
 export const prerender = false;
+const settings = await getSiteSettings();
 const PAGE_SIZE = 9;
 const requestedPage = Number(Astro.url.searchParams.get('pagina') ?? '1');
 const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? Math.min(requestedPage, 100_000) : 1;
@@ -53,8 +55,8 @@ const pageHref = (targetPage: number) => {
 };
 ---
 <Layout title="Lecturas">
-	<section class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> IDEAS QUE TOMAN FORMA</span><h1>Un lugar para<br />pensar <em>mejor.</em></h1><p>Historias, aprendizajes y preguntas que nos ayudan a ver las cosas desde otro lugar.</p><a class="hero-link" href="#articulos">Explorar artículos <span>↓</span></a></div><div class="hero-art" aria-label="Ilustración editorial abstracta"><div class="sun"></div><div class="art-label">NOTAS<br />AL MARGEN</div><div class="arc arc-one"></div><div class="arc arc-two"></div><div class="art-leaf"></div><div class="art-line"></div><span class="art-dot">✳</span></div><div class="hero-index"><span>{heroRangeLabel}</span><span>LECTURAS PARA HOY</span></div></section>
-	<section id="articulos" class="articles"><div class="section-heading"><div><span class="eyebrow">EL CUADERNO</span><h2>Últimas lecturas<span class="count">{String(totalPosts).padStart(2,'0')}</span></h2></div><p>Ideas para llevar contigo.<br />Escritas con calma.</p></div>
+	<section class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> {settings.homepage_hero_eyebrow}</span><h1>{settings.homepage_hero_title}</h1><p>{settings.homepage_hero_subtitle}</p><a class="hero-link" href={settings.homepage_cta_href || '#articulos'}>{settings.homepage_cta_label} <span>↓</span></a></div><div class="hero-art" aria-label="Ilustración editorial abstracta"><div class="sun"></div><div class="art-label">NOTAS<br />AL MARGEN</div><div class="arc arc-one"></div><div class="arc arc-two"></div><div class="art-leaf"></div><div class="art-line"></div><span class="art-dot">✳</span></div><div class="hero-index"><span>{heroRangeLabel}</span><span>LECTURAS PARA HOY</span></div></section>
+	<section id="articulos" class="articles"><div class="section-heading"><div><span class="eyebrow">{settings.homepage_section_eyebrow}</span><h2>{settings.homepage_section_heading}<span class="count">{String(totalPosts).padStart(2,'0')}</span></h2></div><p>{settings.homepage_section_subtext}</p></div>
 	{backendError && <EmptyState title="El cuaderno se está preparando" description="Cuando el backend esté conectado, aquí aparecerán las publicaciones." />}
 	{postCards.length > 0 && <div class="article-grid">
 		{postCards.map(({ post, index, imageMarkup, excerpt, featuredImageUrl }) => <a class:list={['article-card', index === 0 && 'featured']} href={`/posts/${post.slug}`}>

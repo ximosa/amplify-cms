@@ -1,0 +1,113 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import EmptyState from '../../components/ui/EmptyState.astro';
+import { serverPostService } from '../../features/content/posts/compose.server';
+import { formatDate } from '../../core/format-date';
+import { extractPostExcerpt, firstPostImageMarkup } from '../../features/content/editor/content-sanitizer';
+import { resolveMediaIdUrls, resolveMediaUrlsBatch } from '../../features/content/media/media.server';
+import { getSiteSettings } from '../../features/settings/site-settings.server';
+import type { Post } from '../../features/content/posts/post.types';
+export const prerender = false;
+const settings = await getSiteSettings();
+const PAGE_SIZE = 9;
+const requestedPage = Number(Astro.url.searchParams.get('pagina') ?? '1');
+const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 ? Math.min(requestedPage, 100_000) : 1;
+const categoria = Astro.url.searchParams.get('categoria')?.trim() || null;
+let posts: Post[] = [];
+let totalPosts = 0;
+let backendError = false;
+try {
+  const result = await serverPostService().listPublished({
+    page,
+    pageSize: PAGE_SIZE,
+    categorySlug: categoria ?? undefined,
+  });
+  posts = result.posts;
+  totalPosts = result.total;
+} catch (error) {
+  console.error('[blog] Failed to load published posts', error);
+  backendError = true;
+}
+const postCards = posts.map((post, index) => ({
+  post,
+  index,
+  imageMarkup: firstPostImageMarkup(post.content),
+  featuredImageUrl: '',
+  excerpt: extractPostExcerpt(post.content, 145),
+}));
+const resolvedImages = await resolveMediaUrlsBatch(postCards.map(card => card.imageMarkup));
+const featuredImageUrls = await resolveMediaIdUrls(postCards.flatMap(card => card.post.featured_image_id ? [card.post.featured_image_id] : []));
+postCards.forEach((card, index) => {
+	card.imageMarkup = resolvedImages[index] ?? '';
+	card.featuredImageUrl = card.post.featured_image_id ? featuredImageUrls.get(card.post.featured_image_id.toLowerCase()) ?? '' : '';
+});
+if (!backendError) {
+  Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+}
+const hasNextPage = page * PAGE_SIZE < totalPosts;
+const pageHref = (targetPage: number) => {
+	const params = new URLSearchParams({ pagina: String(targetPage) });
+	if (categoria) params.set('categoria', categoria);
+	return `/blog?${params.toString()}`;
+};
+---
+<Layout title="Blog">
+	<section class="blog-hero">
+		<a class="back" href="/">← <span>Volver al inicio</span></a>
+		<span class="eyebrow"><i></i> {settings.homepage_section_eyebrow}</span>
+		<h1>{settings.homepage_section_heading}</h1>
+		<p>{settings.homepage_section_subtext}</p>
+	</section>
+	<section id="articulos" class="articles">
+	{backendError && <EmptyState title="El cuaderno se está preparando" description="Cuando el backend esté conectado, aquí aparecerán las publicaciones." />}
+	{postCards.length > 0 && <div class="article-grid">
+		{postCards.map(({ post, index, imageMarkup, excerpt, featuredImageUrl }) => <a class:list={['article-card', index === 0 && 'featured']} href={`/posts/${post.slug}`}>
+			<div class:list={['card-art', `art-${index % 4}`, (featuredImageUrl || imageMarkup) && 'has-image']}>
+				{featuredImageUrl ? <div class="card-image"><img src={featuredImageUrl} alt={post.title} loading="lazy" /></div> : imageMarkup ? <div class="card-image" set:html={imageMarkup}></div> : <><span class="art-number">{String(index + 1).padStart(2,'0')}</span><span class="art-symbol">{['◌','✳','⌁','✦'][index % 4]}</span><span class="art-caption">CUADERNO · {formatDate(post.created_at).slice(-4)}</span></>}
+			</div>
+			<div class="card-copy"><span class="category">{post.post_categories?.[0]?.categories?.[0]?.name ?? 'Ideas'} <i>·</i> {formatDate(post.created_at)}</span><h3>{post.title}</h3><p>{post.dek || excerpt}</p><span class="read-link">Leer artículo <b>↗</b></span></div>
+		</a>)}
+	</div>}
+	{!backendError && postCards.length === 0 && <EmptyState title={totalPosts > 0 ? 'No hay artículos en esta página' : 'La primera página está por escribirse'} description={totalPosts > 0 ? 'Vuelve a una página anterior para ver los artículos.' : 'Vuelve pronto. Estamos preparando algo que merece tu tiempo.'} />}
+	{!backendError && (page > 1 || hasNextPage) && <nav class="mt-8 flex items-center justify-between border-t border-line pt-5 text-[13px]" aria-label="Paginación de artículos">
+	{page > 1 ? <a class="font-semibold text-green hover:underline" href={pageHref(page - 1)}>&larr; Anterior</a> : <span aria-hidden="true"></span>}
+	<span class="text-muted">Página {page} de {Math.ceil(totalPosts / PAGE_SIZE)}</span>
+	{hasNextPage ? <a class="font-semibold text-green hover:underline" href={pageHref(page + 1)}>Siguiente &rarr;</a> : <span aria-hidden="true"></span>}
+</nav>}
+	</section>
+</Layout>
+
+<style>
+	.blog-hero {
+		max-width: 1160px;
+		margin: 0 auto;
+		padding: 56px 25px 8px;
+	}
+	.blog-hero .back {
+		display: inline-block;
+		color: var(--muted);
+		font-size: 13px;
+		text-decoration: none;
+		margin-bottom: 28px;
+	}
+	.blog-hero .back:hover { text-decoration: underline; }
+	.blog-hero h1 {
+		font-family: 'Playfair Display', Georgia, serif;
+		font-size: clamp(40px, 5vw, 64px);
+		font-weight: 500;
+		line-height: 1.1;
+		letter-spacing: -1.5px;
+		color: #1a1a1a;
+		margin: 16px 0 16px;
+	}
+	.blog-hero p {
+		font-size: 17px;
+		line-height: 1.7;
+		color: var(--muted);
+		max-width: 620px;
+		margin: 0;
+	}
+	@media (max-width: 700px) {
+		.blog-hero { padding: 40px 22px 4px; }
+	}
+</style>

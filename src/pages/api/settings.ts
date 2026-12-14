@@ -13,6 +13,17 @@ const TITLE_MAX_LENGTH = 100;
 const DESCRIPTION_MAX_LENGTH = 300;
 const FOOTER_MAX_LENGTH = 160;
 
+const HOMEPAGE_FIELDS = [
+	{ key: 'homepage_hero_eyebrow', max: 80, label: 'El eyebrow del hero' },
+	{ key: 'homepage_hero_title', max: 200, label: 'El título principal del hero' },
+	{ key: 'homepage_hero_subtitle', max: 400, label: 'El subtítulo del hero' },
+	{ key: 'homepage_cta_label', max: 80, label: 'El texto del botón CTA' },
+	{ key: 'homepage_cta_href', max: 300, label: 'La URL del botón CTA' },
+	{ key: 'homepage_section_eyebrow', max: 80, label: 'El eyebrow de la sección de artículos' },
+	{ key: 'homepage_section_heading', max: 200, label: 'El título de la sección de artículos' },
+	{ key: 'homepage_section_subtext', max: 400, label: 'El subtexto de la sección de artículos' },
+] as const;
+
 async function readJson(request: Request): Promise<unknown> {
 	try { return await request.json(); }
 	catch { throw new AppError('El cuerpo debe contener JSON válido.', 'INVALID_JSON', 400); }
@@ -45,6 +56,14 @@ export const PUT: APIRoute = async ({ request }) => {
 			site_description?: unknown;
 			footer_tagline?: unknown;
 			footer_copyright?: unknown;
+			homepage_hero_eyebrow?: unknown;
+			homepage_hero_title?: unknown;
+			homepage_hero_subtitle?: unknown;
+			homepage_cta_label?: unknown;
+			homepage_cta_href?: unknown;
+			homepage_section_eyebrow?: unknown;
+			homepage_section_heading?: unknown;
+			homepage_section_subtext?: unknown;
 		};
 		const rows: Array<{ key: string; value: string; updated_at: string }> = [];
 		const now = new Date().toISOString();
@@ -87,6 +106,18 @@ export const PUT: APIRoute = async ({ request }) => {
 				return apiValidationResponse(`El texto de copyright no puede superar los ${FOOTER_MAX_LENGTH} caracteres.`);
 			}
 			rows.push({ key: 'footer_copyright', value: body.footer_copyright.trim(), updated_at: now });
+		}
+
+		for (const field of HOMEPAGE_FIELDS) {
+			const value = body[field.key];
+			if (value === undefined) continue;
+			if (typeof value !== 'string') {
+				return apiValidationResponse(`${field.label} debe ser un texto.`);
+			}
+			if (value.trim().length > field.max) {
+				return apiValidationResponse(`${field.label} no puede superar los ${field.max} caracteres.`);
+			}
+			rows.push({ key: field.key, value: value.trim(), updated_at: now });
 		}
 
 		if (rows.length === 0) {
