@@ -1,5 +1,5 @@
--- Evita recursion de RLS: la politica de user_roles no debe consultar
--- user_roles directamente bajo las mismas politicas.
+-- Evita recursión de RLS: la política de user_roles no debe consultar
+-- user_roles directamente bajo las mismas políticas.
 create or replace function public.current_user_is_super_admin()
 returns boolean
 language sql
@@ -25,7 +25,7 @@ create policy user_roles_manage on public.user_roles for all to authenticated
   with check ((select public.current_user_is_super_admin()));
 
 -- user_roles.user_id es text y auth.uid() devuelve uuid: convertir el UUID
--- explicitamente evita errores de operador al evaluar las politicas.
+-- explícitamente evita errores de operador al evaluar las políticas.
 drop policy if exists user_roles_own_select on public.user_roles;
 create policy user_roles_own_select on public.user_roles for select to authenticated
   using ((select auth.uid())::text = user_id);
@@ -88,7 +88,7 @@ create policy posts_delete on public.posts for delete to authenticated
     )
   );
 
--- Reutiliza el helper seguro tambien en las tablas administrables del CMS.
+-- Reutiliza el helper seguro también en las tablas administrables del CMS.
 drop policy if exists content_types_manage on public.content_types;
 create policy content_types_manage on public.content_types for all to authenticated
   using ((select public.current_user_is_super_admin()))
