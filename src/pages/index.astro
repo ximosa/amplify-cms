@@ -6,6 +6,7 @@ import { formatDate } from '../core/format-date';
 import { extractPostExcerpt, firstPostImageMarkup } from '../features/content/editor/content-sanitizer';
 import { resolveMediaIdUrls, resolveMediaUrlsBatch } from '../features/content/media/media.server';
 import { getSiteSettings } from '../features/settings/site-settings.server';
+import Mascot from '../components/Mascot.astro';
 import type { Post } from '../features/content/posts/post.types';
 export const prerender = false;
 const settings = await getSiteSettings();
@@ -76,7 +77,7 @@ const pageHref = (targetPage: number) => {
 };
 ---
 <Layout title="Lecturas">
-	<section class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> {settings.homepage_hero_eyebrow}</span><h1>{settings.homepage_hero_title}</h1><p>{settings.homepage_hero_subtitle}</p><a class="hero-link" href={settings.homepage_cta_href || '#articulos'}>{settings.homepage_cta_label} <span>↓</span></a></div><div class="hero-art" aria-label="Ilustración editorial abstracta">{heroImageUrl ? <img class="home-hero-art-img" src={heroImageUrl} alt="" loading="eager" /> : <><div class="sun"></div><div class="art-label">NOTAS<br />AL MARGEN</div><div class="arc arc-one"></div><div class="arc arc-two"></div><div class="art-leaf"></div><div class="art-line"></div><span class="art-dot">✳</span></>}</div><div class="hero-index"><span>{heroRangeLabel}</span><span>LECTURAS PARA HOY</span></div></section>
+	<section class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> {settings.homepage_hero_eyebrow}</span><h1>{settings.homepage_hero_title}</h1><p>{settings.homepage_hero_subtitle}</p><a class="hero-link" href={settings.homepage_cta_href || '#articulos'}>{settings.homepage_cta_label} <span>↓</span></a></div><div class="hero-art" aria-label="Ilustración editorial abstracta">{heroImageUrl ? <><img class="home-hero-art-img" src={heroImageUrl} alt="" loading="eager" /><span class="home-mascot-corner"><Mascot /></span></> : <Mascot />}</div><div class="hero-index"><span>{heroRangeLabel}</span><span>LECTURAS PARA HOY</span></div></section>
 	{(settings.homepage_about_title || settings.homepage_about_body) &&
 	<section class:list={['home-about', aboutImageUrl && 'has-image']}>
 		<div class="home-about-inner">
@@ -123,6 +124,11 @@ const pageHref = (targetPage: number) => {
 	}
 </Layout>
 
+<script>
+	import { initHomeMascot } from '../features/home/mascot';
+	initHomeMascot();
+</script>
+
 <style>
 	.home-hero-art-img {
 		display: block;
@@ -130,6 +136,16 @@ const pageHref = (targetPage: number) => {
 		height: 100%;
 		object-fit: cover;
 	}
+	.home-mascot-corner {
+		position: absolute;
+		right: 12px;
+		bottom: 8px;
+		width: 38%;
+		max-width: 190px;
+		aspect-ratio: 1;
+		filter: drop-shadow(0 6px 10px rgba(26, 26, 26, 0.25));
+	}
+	.home-mascot-corner .mascot-svg { height: auto; }
 	.home-about {
 		max-width: 1160px;
 		margin: 0 auto;
