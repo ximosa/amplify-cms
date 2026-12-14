@@ -34,6 +34,7 @@ export const prerender = false;
 	import { getCurrentSession, guardAdminSession, signOut } from '../../features/auth/auth.service';
 	import { errorMessage } from '../../core/errors';
 	import { notifyError, notifySuccess } from '../../features/admin/ui';
+	import { optimizeImageFile } from '../../features/content/media/optimize-image';
 
 	interface MediaItem {
 		id: string;
@@ -279,13 +280,17 @@ export const prerender = false;
 	fileInput?.addEventListener('change', async () => {
 		const file = fileInput.files?.[0];
 		if (!file) return;
+		const originalUploadHtml = uploadButton?.innerHTML ?? '';
 		uploadButton?.setAttribute('disabled', 'disabled');
+		if (uploadButton) uploadButton.textContent = 'Optimizando imagen…';
 		clearNotice();
 		try {
 			const token = await accessToken();
 			if (!token) return;
+			const optimized = await optimizeImageFile(file).catch(() => null);
+			if (uploadButton) uploadButton.textContent = 'Subiendo…';
 			const form = new FormData();
-			form.append('file', file);
+			form.append('file', optimized?.blob ?? file, optimized?.fileName ?? file.name);
 			const response = await fetch('/api/media/upload', {
 				method: 'POST',
 				headers: { Authorization: `Bearer ${token}` },
@@ -293,8 +298,11 @@ export const prerender = false;
 			});
 			const payload = await response.json().catch(() => null) as { media?: { id: string }; error?: { message?: string } } | null;
 			if (!response.ok) throw new Error(payload?.error?.message ?? 'No se pudo subir la imagen.');
-			showNotice('Imagen subida correctamente.', 'success');
-			notifySuccess('Imagen subida correctamente.');
+			const summary = optimized?.wasOptimized
+				? `Imagen subida correctamente (${formatBytes(optimized.originalSizeBytes)} → ${formatBytes(optimized.optimizedSizeBytes)} en WebP).`
+				: 'Imagen subida correctamente.';
+			showNotice(summary, 'success');
+			notifySuccess(summary);
 			fileInput.value = '';
 			await loadMedia();
 		} catch (error) {
@@ -303,6 +311,7 @@ export const prerender = false;
 			notifyError(message);
 		} finally {
 			uploadButton?.removeAttribute('disabled');
+			if (uploadButton) uploadButton.innerHTML = originalUploadHtml;
 		}
 	});
 

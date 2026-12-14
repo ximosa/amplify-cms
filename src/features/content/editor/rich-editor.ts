@@ -2,61 +2,7 @@ import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import ImageExtension from '@tiptap/extension-image';
 import { uploadMediaImage } from '../media/media.service';
-
-const MAX_SOURCE_SIZE = 12 * 1024 * 1024;
-const MAX_IMAGE_DIMENSION = 1800;
-const MAX_STORED_IMAGE_SIZE = 600 * 1024;
-
-async function loadImage(file: File): Promise<{ source: ImageBitmap | HTMLImageElement; release: () => void }> {
-	if (typeof createImageBitmap === 'function') {
-		try {
-			const bitmap = await createImageBitmap(file);
-			return { source: bitmap, release: () => bitmap.close() };
-		} catch {
-			// Use the browser's regular image decoder when ImageBitmap cannot decode this format.
-		}
-	}
-	const objectUrl = URL.createObjectURL(file);
-	try {
-		const image = new window.Image();
-		image.decoding = 'async';
-		image.src = objectUrl;
-		await image.decode();
-		return { source: image, release: () => URL.revokeObjectURL(objectUrl) };
-	} catch {
-		URL.revokeObjectURL(objectUrl);
-		throw new Error('El navegador no puede abrir esta imagen. Prueba con JPG, PNG o WebP.');
-	}
-}
-
-async function compressImage(file: File): Promise<Blob> {
-	if (!file.type.startsWith('image/')) throw new Error('Elige un archivo de imagen.');
-	if (file.size > MAX_SOURCE_SIZE) throw new Error('La imagen debe pesar menos de 12 MB.');
-	const { source, release } = await loadImage(file);
-	try {
-		const sourceSize = Math.max(source.width, source.height);
-		let dimension = Math.min(MAX_IMAGE_DIMENSION, sourceSize);
-		while (true) {
-			const scale = Math.min(1, dimension / sourceSize);
-			const canvas = document.createElement('canvas');
-			canvas.width = Math.max(1, Math.round(source.width * scale));
-			canvas.height = Math.max(1, Math.round(source.height * scale));
-			const context = canvas.getContext('2d');
-			if (!context) throw new Error('No se pudo procesar la imagen.');
-			context.drawImage(source, 0, 0, canvas.width, canvas.height);
-			for (const quality of [0.82, 0.68, 0.54, 0.42]) {
-				const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('No se pudo comprimir la imagen.')), 'image/webp', quality));
-				if (!['image/webp', 'image/png', 'image/jpeg'].includes(blob.type)) continue;
-				if (blob.size <= MAX_STORED_IMAGE_SIZE) return blob;
-			}
-			if (dimension <= 580) break;
-			dimension = Math.max(580, Math.floor(dimension * 0.8));
-		}
-		throw new Error('No se pudo comprimir la imagen por debajo de 600 KB.');
-	} finally {
-		release();
-	}
-}
+import { optimizeImageFile } from '../media/optimize-image';
 
 export function createRichEditor(element: HTMLElement, toolbar: HTMLElement, initialContent = '') {
 	const startingContent = initialContent && !/<[a-z][\s\S]*>/i.test(initialContent)
@@ -162,10 +108,10 @@ export function createRichEditor(element: HTMLElement, toolbar: HTMLElement, ini
 		if (uploadButton) uploadButton.disabled = true;
 		clearToolbarError();
 		try {
-			const blob = await compressImage(file);
+			const optimized = await optimizeImageFile(file, { maxDimension: 1800, quality: 0.82, targetBytes: 600 * 1024, strict: true });
 			const defaultAlt = file.name.replace(/\.[^.]+$/, '');
 			openPrompt('Texto alternativo para la imagen (opcional)', defaultAlt, async alt => {
-				const src = await uploadMediaImage(file.name, blob);
+				const src = await uploadMediaImage(optimized.fileName, optimized.blob);
 				editor.chain().focus().setImage({ src, alt }).run();
 			});
 		} catch (error) {

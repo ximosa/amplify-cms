@@ -1,10 +1,17 @@
 import { getCurrentSession } from '../../auth/auth.service';
+import { optimizeImageFile } from './optimize-image';
 
 interface LibraryImage {
 	id: string;
 	fileName: string;
 	contentType: string;
 	previewUrl: string | null;
+}
+
+function formatPickerBytes(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 interface MediaResponse {
@@ -160,13 +167,15 @@ export function initializeFeaturedImagePicker(
 	uploadInput?.addEventListener('change', async () => {
 		const file = uploadInput.files?.[0];
 		if (!file) return;
-		status.textContent = 'Subiendo imagen…';
+		status.textContent = 'Optimizando imagen…';
 		try {
 			const { data, error } = await getCurrentSession();
 			if (error) throw error;
 			if (!data.session) throw new Error('Tu sesión ha caducado. Inicia sesión de nuevo.');
+			const optimized = await optimizeImageFile(file).catch(() => null);
+			status.textContent = 'Subiendo imagen…';
 			const formData = new FormData();
-			formData.append('file', file);
+			formData.append('file', optimized?.blob ?? file, optimized?.fileName ?? file.name);
 			const response = await fetch('/api/media/upload', {
 				method: 'POST',
 				headers: { Authorization: `Bearer ${data.session.access_token}` },
@@ -179,6 +188,9 @@ export function initializeFeaturedImagePicker(
 			await loadLibrary(true);
 			idInput.value = newId;
 			showSelection(images.find(image => image.id === newId));
+			if (optimized?.wasOptimized) {
+				status.textContent = `${optimized.fileName} (${formatPickerBytes(optimized.originalSizeBytes)} → ${formatPickerBytes(optimized.optimizedSizeBytes)} en WebP)`;
+			}
 			closeDialog();
 		} catch (error) {
 			status.textContent = error instanceof Error ? error.message : 'No se pudo subir la imagen.';

@@ -12,6 +12,7 @@ import { registerQuickDraftTests } from './quick-draft.suite.mjs';
 import { registerNavigationTests } from './navigation.suite.mjs';
 import { registerMediaTests } from './media.suite.mjs';
 import { registerPermissionsTests } from './permissions.suite.mjs';
+import { registerOptimizeImageTests } from './optimize-image.suite.mjs';
 
 const loader = await createTsLoader();
 after(() => loader.close());
@@ -24,6 +25,7 @@ registerQuickDraftTests(loader.load);
 registerNavigationTests(loader.load);
 registerMediaTests(loader.load);
 registerPermissionsTests(loader.load);
+registerOptimizeImageTests(loader.load);
 
 test('source and docs contain no common UTF-8 mojibake markers', async () => {
 	const roots = ['src', 'docs'];
