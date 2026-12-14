@@ -3,6 +3,6 @@ export const siteConfig = {
 	description: 'Ideas claras, historias que merecen quedarse.',
 	language: 'es',
 	navigation: [
-		{ label: 'Lecturas', href: '/' },
+		{ label: 'Inicio', href: '/' },
 	],
 } as const;

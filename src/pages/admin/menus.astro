@@ -77,6 +77,22 @@ export const prerender = false;
 				</details>
 
 				<details class="wp-card" open>
+					<summary class="cursor-pointer px-4 py-3 text-[14px] font-semibold text-wp-text">Blog</summary>
+					<div class="border-t border-wp-border px-4 py-3">
+						<div id="blog-options" class="space-y-1.5">
+							<label class="flex cursor-pointer items-start gap-2 rounded border border-wp-border px-2.5 py-2 text-[13px] text-wp-text hover:bg-[#f6f7f7]">
+								<input id="blog-option" type="checkbox" value="/blog" class="mt-0.5 h-4 w-4 shrink-0 rounded border-wp-border text-wp-blue focus:ring-wp-blue" />
+								<span class="min-w-0">
+									<span class="block font-medium">Blog</span>
+									<span class="block text-[11px] text-wp-muted">/blog — listado de artículos</span>
+								</span>
+							</label>
+						</div>
+						<button id="add-blog" class="wp-btn-secondary mt-3 w-full" type="button">Añadir al menú</button>
+					</div>
+				</details>
+
+				<details class="wp-card" open>
 					<summary class="cursor-pointer px-4 py-3 text-[14px] font-semibold text-wp-text">Enlaces personalizados</summary>
 					<form id="custom-link-form" class="space-y-3 border-t border-wp-border px-4 py-3">
 						<div>
@@ -196,6 +212,7 @@ export const prerender = false;
 
 	function itemKindLabel(item: MenuItemDraft): string {
 		if (item.kind === 'page') return 'Página';
+		if (item.url === '/blog') return 'Blog';
 		if ((item.url ?? '').startsWith('/posts/')) return 'Artículo';
 		if ((item.url ?? '').startsWith('/?categoria=')) return 'Categoría';
 		return 'Enlace personalizado';
@@ -620,6 +637,22 @@ export const prerender = false;
 			addDraft({ kind: 'custom', pageEntryId: null, label: category.name, url, openNewTab: false });
 		}
 		categoriesOptions.querySelectorAll<HTMLInputElement>('input:checked').forEach(input => { input.checked = false; });
+		renderStructure();
+	});
+
+	document.getElementById('add-blog')?.addEventListener('click', () => {
+		const checkbox = document.getElementById('blog-option') as HTMLInputElement | null;
+		if (!checkbox?.checked) {
+			notice.set('Selecciona «Blog» para añadirlo al menú.', 'error');
+			return;
+		}
+		if (items.some(item => item.url === '/blog')) {
+			notice.set('El blog ya está en el menú.', 'error');
+			checkbox.checked = false;
+			return;
+		}
+		addDraft({ kind: 'custom', pageEntryId: null, label: 'Blog', url: '/blog', openNewTab: false });
+		checkbox.checked = false;
 		renderStructure();
 	});
 

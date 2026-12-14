@@ -48,10 +48,10 @@ const currentYear = new Date().getFullYear();
 		<script>
 			import { getCurrentSession } from '../features/auth/auth.service';
 
-			// Menú del Header: «Lecturas» siempre primero, después los elementos
+			// Menú del Header: «Inicio» siempre primero, después los elementos
 			// de /api/navigation (Apariencia → Menús) y «Escritorio» al final solo
 			// si hay sesión iniciada. El respaldo SSR es siteConfig.navigation
-			// (solo «Lecturas») si algo falla.
+			// (solo «Inicio») si algo falla.
 			const primaryNav = document.querySelector<HTMLElement>('.site-header nav');
 			if (primaryNav) {
 				const isSafeHref = (href: string) =>
@@ -73,10 +73,10 @@ const currentYear = new Date().getFullYear();
 						}
 					}
 
-					const lecturas = document.createElement('a');
-					lecturas.href = '/';
-					lecturas.textContent = 'Lecturas';
-					const allLinks: HTMLAnchorElement[] = [lecturas, ...links];
+					const inicio = document.createElement('a');
+					inicio.href = '/';
+					inicio.textContent = 'Inicio';
+					const allLinks: HTMLAnchorElement[] = [inicio, ...links];
 
 					let isLoggedIn = false;
 					try {
@@ -99,7 +99,7 @@ const currentYear = new Date().getFullYear();
 
 					primaryNav.replaceChildren(...allLinks);
 				} catch {
-					// Se conserva el respaldo SSR (solo «Lecturas»).
+					// Se conserva el respaldo SSR (solo «Inicio»).
 				}
 			}
 		</script>

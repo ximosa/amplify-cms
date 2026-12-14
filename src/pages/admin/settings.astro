@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import FeaturedImagePicker from '../../components/admin/FeaturedImagePicker.astro';
 
 export const prerender = false;
 ---
@@ -58,6 +59,7 @@ export const prerender = false;
 					<label class="wp-label" for="setting-homepage-cta-href">URL del botón CTA</label>
 					<input id="setting-homepage-cta-href" name="homepage_cta_href" class="wp-input" maxlength="300" placeholder="#articulos o /blog" disabled />
 				</div>
+				<FeaturedImagePicker idPrefix="homepage-hero-image" title="Imagen de fondo del hero" name="homepage_hero_image_key" showUpload />
 				<div>
 					<label class="wp-label" for="setting-homepage-section-eyebrow">Eyebrow de la sección de artículos</label>
 					<input id="setting-homepage-section-eyebrow" name="homepage_section_eyebrow" class="wp-input" maxlength="80" placeholder="EL CUADERNO" disabled />
@@ -70,6 +72,63 @@ export const prerender = false;
 					<label class="wp-label" for="setting-homepage-section-subtext">Subtexto de la sección de artículos</label>
 					<textarea id="setting-homepage-section-subtext" name="homepage_section_subtext" class="wp-textarea" rows="2" maxlength="400" placeholder="Ideas para llevar contigo. Escritas con calma." disabled></textarea>
 				</div>
+				<h2 id="about" class="mt-6 border-t border-wp-border pt-5 text-[15px] font-semibold text-wp-text">Sobre el proyecto</h2>
+				<div>
+					<label class="wp-label" for="setting-homepage-about-eyebrow">Eyebrow</label>
+					<input id="setting-homepage-about-eyebrow" name="homepage_about_eyebrow" class="wp-input" maxlength="80" placeholder="SOBRE EL PROYECTO" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-about-title">Título</label>
+					<input id="setting-homepage-about-title" name="homepage_about_title" class="wp-input" maxlength="200" placeholder="Historias que merecen quedarse" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-about-body">Texto</label>
+					<textarea id="setting-homepage-about-body" name="homepage_about_body" class="wp-textarea" rows="4" maxlength="600" placeholder="Un espacio personal para publicar ideas, aprendizajes y preguntas con calma." disabled></textarea>
+				</div>
+				<FeaturedImagePicker idPrefix="homepage-about-image" title="Imagen lateral de «Sobre el proyecto»" name="homepage_about_image_key" showUpload />
+				<h2 id="features" class="mt-6 border-t border-wp-border pt-5 text-[15px] font-semibold text-wp-text">Características</h2>
+				<div>
+					<label class="wp-label" for="setting-homepage-feature-1-title">Característica 1 — Título</label>
+					<input id="setting-homepage-feature-1-title" name="homepage_feature_1_title" class="wp-input" maxlength="80" placeholder="Lecturas sin prisa" disabled />
+					<label class="wp-label mt-3" for="setting-homepage-feature-1-text">Característica 1 — Texto</label>
+					<textarea id="setting-homepage-feature-1-text" name="homepage_feature_1_text" class="wp-textarea" rows="2" maxlength="200" placeholder="Artículos breves y cuidados, para leer con calma." disabled></textarea>
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-feature-2-title">Característica 2 — Título</label>
+					<input id="setting-homepage-feature-2-title" name="homepage_feature_2_title" class="wp-input" maxlength="80" placeholder="Ideas que toman forma" disabled />
+					<label class="wp-label mt-3" for="setting-homepage-feature-2-text">Característica 2 — Texto</label>
+					<textarea id="setting-homepage-feature-2-text" name="homepage_feature_2_text" class="wp-textarea" rows="2" maxlength="200" placeholder="Del borrador a la publicación, cada texto sigue su propio ritmo." disabled></textarea>
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-feature-3-title">Característica 3 — Título</label>
+					<input id="setting-homepage-feature-3-title" name="homepage_feature_3_title" class="wp-input" maxlength="80" placeholder="Imágenes con intención" disabled />
+					<label class="wp-label mt-3" for="setting-homepage-feature-3-text">Característica 3 — Texto</label>
+					<textarea id="setting-homepage-feature-3-text" name="homepage_feature_3_text" class="wp-textarea" rows="2" maxlength="200" placeholder="Fotografías y recursos visuales alojados en tu propio S3." disabled></textarea>
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-feature-4-title">Característica 4 — Título</label>
+					<input id="setting-homepage-feature-4-title" name="homepage_feature_4_title" class="wp-input" maxlength="80" placeholder="Tu espacio, tus reglas" disabled />
+					<label class="wp-label mt-3" for="setting-homepage-feature-4-text">Característica 4 — Texto</label>
+					<textarea id="setting-homepage-feature-4-text" name="homepage_feature_4_text" class="wp-textarea" rows="2" maxlength="200" placeholder="Un CMS sencillo y directo, sin dependencias innecesarias." disabled></textarea>
+				</div>
+				<h2 id="cta-final" class="mt-6 border-t border-wp-border pt-5 text-[15px] font-semibold text-wp-text">CTA final</h2>
+				<div>
+					<label class="wp-label" for="setting-homepage-cta2-title">Título</label>
+					<input id="setting-homepage-cta2-title" name="homepage_cta2_title" class="wp-input" maxlength="200" placeholder="Empieza a leer" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-cta2-text">Texto de apoyo</label>
+					<textarea id="setting-homepage-cta2-text" name="homepage_cta2_text" class="wp-textarea" rows="2" maxlength="400" placeholder="Explora las últimas lecturas del cuaderno." disabled></textarea>
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-cta2-label">Texto del botón</label>
+					<input id="setting-homepage-cta2-label" name="homepage_cta2_label" class="wp-input" maxlength="80" placeholder="Ver artículos" disabled />
+				</div>
+				<div>
+					<label class="wp-label" for="setting-homepage-cta2-href">URL del botón</label>
+					<input id="setting-homepage-cta2-href" name="homepage_cta2_href" class="wp-input" maxlength="300" placeholder="#articulos o /blog" disabled />
+				</div>
+				<FeaturedImagePicker idPrefix="homepage-cta2-image" title="Imagen de fondo del CTA final" name="homepage_cta2_image_key" showUpload />
 				<div class="flex justify-end">
 					<button id="settings-save" class="wp-btn-primary" type="submit" disabled>Guardar cambios</button>
 				</div>
@@ -82,6 +141,7 @@ export const prerender = false;
 	import { getCurrentSession } from '../../features/auth/auth.service';
 	import { errorMessage } from '../../core/errors';
 	import { adminNotice } from '../../features/admin/ui';
+	import { initializeFeaturedImagePicker, type FeaturedImagePickerIds } from '../../features/content/media/featured-image-picker';
 
 	const notice = adminNotice();
 	const form = document.getElementById('settings-form') as HTMLFormElement;
@@ -98,7 +158,42 @@ export const prerender = false;
 	const homepageSectionEyebrowInput = document.getElementById('setting-homepage-section-eyebrow') as HTMLInputElement;
 	const homepageSectionHeadingInput = document.getElementById('setting-homepage-section-heading') as HTMLInputElement;
 	const homepageSectionSubtextInput = document.getElementById('setting-homepage-section-subtext') as HTMLTextAreaElement;
+	const homepageAboutEyebrowInput = document.getElementById('setting-homepage-about-eyebrow') as HTMLInputElement;
+	const homepageAboutTitleInput = document.getElementById('setting-homepage-about-title') as HTMLInputElement;
+	const homepageAboutBodyInput = document.getElementById('setting-homepage-about-body') as HTMLTextAreaElement;
+	const homepageFeature1TitleInput = document.getElementById('setting-homepage-feature-1-title') as HTMLInputElement;
+	const homepageFeature1TextInput = document.getElementById('setting-homepage-feature-1-text') as HTMLTextAreaElement;
+	const homepageFeature2TitleInput = document.getElementById('setting-homepage-feature-2-title') as HTMLInputElement;
+	const homepageFeature2TextInput = document.getElementById('setting-homepage-feature-2-text') as HTMLTextAreaElement;
+	const homepageFeature3TitleInput = document.getElementById('setting-homepage-feature-3-title') as HTMLInputElement;
+	const homepageFeature3TextInput = document.getElementById('setting-homepage-feature-3-text') as HTMLTextAreaElement;
+	const homepageFeature4TitleInput = document.getElementById('setting-homepage-feature-4-title') as HTMLInputElement;
+	const homepageFeature4TextInput = document.getElementById('setting-homepage-feature-4-text') as HTMLTextAreaElement;
+	const homepageCta2TitleInput = document.getElementById('setting-homepage-cta2-title') as HTMLInputElement;
+	const homepageCta2TextInput = document.getElementById('setting-homepage-cta2-text') as HTMLTextAreaElement;
+	const homepageCta2LabelInput = document.getElementById('setting-homepage-cta2-label') as HTMLInputElement;
+	const homepageCta2HrefInput = document.getElementById('setting-homepage-cta2-href') as HTMLInputElement;
 	const saveButton = document.getElementById('settings-save') as HTMLButtonElement;
+
+	let homepageHeroImageInput: HTMLInputElement | null = null;
+	let homepageAboutImageInput: HTMLInputElement | null = null;
+	let homepageCta2ImageInput: HTMLInputElement | null = null;
+
+	function pickerIds(prefix: string): FeaturedImagePickerIds {
+		return {
+			input: `${prefix}-id`,
+			preview: `${prefix}-preview`,
+			empty: `${prefix}-empty`,
+			select: `${prefix}-select`,
+			remove: `${prefix}-remove`,
+			dialog: `${prefix}-dialog`,
+			close: `${prefix}-close`,
+			library: `${prefix}-library`,
+			libraryStatus: `${prefix}-library-status`,
+			status: `${prefix}-status`,
+			upload: `${prefix}-upload`,
+		};
+	}
 
 	function updateCounter(): void {
 		counter.textContent = String(descriptionInput.value.length);
@@ -133,6 +228,24 @@ export const prerender = false;
 					homepage_section_eyebrow?: string;
 					homepage_section_heading?: string;
 					homepage_section_subtext?: string;
+					homepage_hero_image_key?: string;
+					homepage_about_eyebrow?: string;
+					homepage_about_title?: string;
+					homepage_about_body?: string;
+					homepage_about_image_key?: string;
+					homepage_feature_1_title?: string;
+					homepage_feature_1_text?: string;
+					homepage_feature_2_title?: string;
+					homepage_feature_2_text?: string;
+					homepage_feature_3_title?: string;
+					homepage_feature_3_text?: string;
+					homepage_feature_4_title?: string;
+					homepage_feature_4_text?: string;
+					homepage_cta2_title?: string;
+					homepage_cta2_text?: string;
+					homepage_cta2_label?: string;
+					homepage_cta2_href?: string;
+					homepage_cta2_image_key?: string;
 				};
 				error?: { message?: string };
 			} | null;
@@ -149,6 +262,24 @@ export const prerender = false;
 			homepageSectionEyebrowInput.value = payload?.settings?.homepage_section_eyebrow ?? '';
 			homepageSectionHeadingInput.value = payload?.settings?.homepage_section_heading ?? '';
 			homepageSectionSubtextInput.value = payload?.settings?.homepage_section_subtext ?? '';
+			homepageAboutEyebrowInput.value = payload?.settings?.homepage_about_eyebrow ?? '';
+			homepageAboutTitleInput.value = payload?.settings?.homepage_about_title ?? '';
+			homepageAboutBodyInput.value = payload?.settings?.homepage_about_body ?? '';
+			homepageFeature1TitleInput.value = payload?.settings?.homepage_feature_1_title ?? '';
+			homepageFeature1TextInput.value = payload?.settings?.homepage_feature_1_text ?? '';
+			homepageFeature2TitleInput.value = payload?.settings?.homepage_feature_2_title ?? '';
+			homepageFeature2TextInput.value = payload?.settings?.homepage_feature_2_text ?? '';
+			homepageFeature3TitleInput.value = payload?.settings?.homepage_feature_3_title ?? '';
+			homepageFeature3TextInput.value = payload?.settings?.homepage_feature_3_text ?? '';
+			homepageFeature4TitleInput.value = payload?.settings?.homepage_feature_4_title ?? '';
+			homepageFeature4TextInput.value = payload?.settings?.homepage_feature_4_text ?? '';
+			homepageCta2TitleInput.value = payload?.settings?.homepage_cta2_title ?? '';
+			homepageCta2TextInput.value = payload?.settings?.homepage_cta2_text ?? '';
+			homepageCta2LabelInput.value = payload?.settings?.homepage_cta2_label ?? '';
+			homepageCta2HrefInput.value = payload?.settings?.homepage_cta2_href ?? '';
+			homepageHeroImageInput = initializeFeaturedImagePicker(payload?.settings?.homepage_hero_image_key || null, pickerIds('homepage-hero-image'));
+			homepageAboutImageInput = initializeFeaturedImagePicker(payload?.settings?.homepage_about_image_key || null, pickerIds('homepage-about-image'));
+			homepageCta2ImageInput = initializeFeaturedImagePicker(payload?.settings?.homepage_cta2_image_key || null, pickerIds('homepage-cta2-image'));
 			updateCounter();
 			titleInput.disabled = false;
 			descriptionInput.disabled = false;
@@ -162,6 +293,21 @@ export const prerender = false;
 			homepageSectionEyebrowInput.disabled = false;
 			homepageSectionHeadingInput.disabled = false;
 			homepageSectionSubtextInput.disabled = false;
+			homepageAboutEyebrowInput.disabled = false;
+			homepageAboutTitleInput.disabled = false;
+			homepageAboutBodyInput.disabled = false;
+			homepageFeature1TitleInput.disabled = false;
+			homepageFeature1TextInput.disabled = false;
+			homepageFeature2TitleInput.disabled = false;
+			homepageFeature2TextInput.disabled = false;
+			homepageFeature3TitleInput.disabled = false;
+			homepageFeature3TextInput.disabled = false;
+			homepageFeature4TitleInput.disabled = false;
+			homepageFeature4TextInput.disabled = false;
+			homepageCta2TitleInput.disabled = false;
+			homepageCta2TextInput.disabled = false;
+			homepageCta2LabelInput.disabled = false;
+			homepageCta2HrefInput.disabled = false;
 			saveButton.disabled = false;
 		} catch (error) {
 			notice.set(errorMessage(error, 'No se pudieron cargar los ajustes.'), 'error');
@@ -191,6 +337,24 @@ export const prerender = false;
 					homepage_section_eyebrow: homepageSectionEyebrowInput.value.trim(),
 					homepage_section_heading: homepageSectionHeadingInput.value.trim(),
 					homepage_section_subtext: homepageSectionSubtextInput.value.trim(),
+					homepage_hero_image_key: homepageHeroImageInput?.value.trim() ?? '',
+					homepage_about_eyebrow: homepageAboutEyebrowInput.value.trim(),
+					homepage_about_title: homepageAboutTitleInput.value.trim(),
+					homepage_about_body: homepageAboutBodyInput.value.trim(),
+					homepage_about_image_key: homepageAboutImageInput?.value.trim() ?? '',
+					homepage_feature_1_title: homepageFeature1TitleInput.value.trim(),
+					homepage_feature_1_text: homepageFeature1TextInput.value.trim(),
+					homepage_feature_2_title: homepageFeature2TitleInput.value.trim(),
+					homepage_feature_2_text: homepageFeature2TextInput.value.trim(),
+					homepage_feature_3_title: homepageFeature3TitleInput.value.trim(),
+					homepage_feature_3_text: homepageFeature3TextInput.value.trim(),
+					homepage_feature_4_title: homepageFeature4TitleInput.value.trim(),
+					homepage_feature_4_text: homepageFeature4TextInput.value.trim(),
+					homepage_cta2_title: homepageCta2TitleInput.value.trim(),
+					homepage_cta2_text: homepageCta2TextInput.value.trim(),
+					homepage_cta2_label: homepageCta2LabelInput.value.trim(),
+					homepage_cta2_href: homepageCta2HrefInput.value.trim(),
+					homepage_cta2_image_key: homepageCta2ImageInput?.value.trim() ?? '',
 				}),
 			});
 			const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;

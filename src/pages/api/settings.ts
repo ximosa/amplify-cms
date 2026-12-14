@@ -22,7 +22,30 @@ const HOMEPAGE_FIELDS = [
 	{ key: 'homepage_section_eyebrow', max: 80, label: 'El eyebrow de la sección de artículos' },
 	{ key: 'homepage_section_heading', max: 200, label: 'El título de la sección de artículos' },
 	{ key: 'homepage_section_subtext', max: 400, label: 'El subtexto de la sección de artículos' },
+	{ key: 'homepage_about_eyebrow', max: 80, label: 'El eyebrow de la sección «Sobre el proyecto»' },
+	{ key: 'homepage_about_title', max: 200, label: 'El título de la sección «Sobre el proyecto»' },
+	{ key: 'homepage_about_body', max: 600, label: 'El texto de la sección «Sobre el proyecto»' },
+	{ key: 'homepage_feature_1_title', max: 80, label: 'El título de la primera característica' },
+	{ key: 'homepage_feature_1_text', max: 200, label: 'El texto de la primera característica' },
+	{ key: 'homepage_feature_2_title', max: 80, label: 'El título de la segunda característica' },
+	{ key: 'homepage_feature_2_text', max: 200, label: 'El texto de la segunda característica' },
+	{ key: 'homepage_feature_3_title', max: 80, label: 'El título de la tercera característica' },
+	{ key: 'homepage_feature_3_text', max: 200, label: 'El texto de la tercera característica' },
+	{ key: 'homepage_feature_4_title', max: 80, label: 'El título de la cuarta característica' },
+	{ key: 'homepage_feature_4_text', max: 200, label: 'El texto de la cuarta característica' },
+	{ key: 'homepage_cta2_title', max: 200, label: 'El título del bloque CTA final' },
+	{ key: 'homepage_cta2_text', max: 400, label: 'El texto del bloque CTA final' },
+	{ key: 'homepage_cta2_label', max: 80, label: 'El texto del botón del CTA final' },
+	{ key: 'homepage_cta2_href', max: 300, label: 'La URL del botón del CTA final' },
 ] as const;
+
+const HOMEPAGE_IMAGE_FIELDS = [
+	{ key: 'homepage_hero_image_key', label: 'La imagen de fondo del hero' },
+	{ key: 'homepage_about_image_key', label: 'La imagen lateral de «Sobre el proyecto»' },
+	{ key: 'homepage_cta2_image_key', label: 'La imagen de fondo del CTA final' },
+] as const;
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function readJson(request: Request): Promise<unknown> {
 	try { return await request.json(); }
@@ -64,6 +87,24 @@ export const PUT: APIRoute = async ({ request }) => {
 			homepage_section_eyebrow?: unknown;
 			homepage_section_heading?: unknown;
 			homepage_section_subtext?: unknown;
+			homepage_hero_image_key?: unknown;
+			homepage_about_eyebrow?: unknown;
+			homepage_about_title?: unknown;
+			homepage_about_body?: unknown;
+			homepage_about_image_key?: unknown;
+			homepage_feature_1_title?: unknown;
+			homepage_feature_1_text?: unknown;
+			homepage_feature_2_title?: unknown;
+			homepage_feature_2_text?: unknown;
+			homepage_feature_3_title?: unknown;
+			homepage_feature_3_text?: unknown;
+			homepage_feature_4_title?: unknown;
+			homepage_feature_4_text?: unknown;
+			homepage_cta2_title?: unknown;
+			homepage_cta2_text?: unknown;
+			homepage_cta2_label?: unknown;
+			homepage_cta2_href?: unknown;
+			homepage_cta2_image_key?: unknown;
 		};
 		const rows: Array<{ key: string; value: string; updated_at: string }> = [];
 		const now = new Date().toISOString();
@@ -118,6 +159,19 @@ export const PUT: APIRoute = async ({ request }) => {
 				return apiValidationResponse(`${field.label} no puede superar los ${field.max} caracteres.`);
 			}
 			rows.push({ key: field.key, value: value.trim(), updated_at: now });
+		}
+
+		for (const field of HOMEPAGE_IMAGE_FIELDS) {
+			const value = body[field.key];
+			if (value === undefined) continue;
+			if (typeof value !== 'string') {
+				return apiValidationResponse(`${field.label} debe ser un texto.`);
+			}
+			const imageId = value.trim();
+			if (imageId && !uuidPattern.test(imageId)) {
+				return apiValidationResponse(`${field.label} debe ser un UUID válido o estar vacío.`);
+			}
+			rows.push({ key: field.key, value: imageId, updated_at: now });
 		}
 
 		if (rows.length === 0) {
