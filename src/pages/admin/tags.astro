@@ -76,7 +76,7 @@ export const prerender = false;
 	import { getBrowserBackend } from '../../services/backend/browser';
 	import { browserContentTypeService } from '../../features/content/types/compose';
 	import { errorMessage } from '../../core/errors';
-	import { adminNotice, adminSlugify, emptyTableRow } from '../../features/admin/ui';
+	import { adminNotice, adminSlugify, emptyTableRow, notifyError, notifySuccess } from '../../features/admin/ui';
 
 	interface TagRow {
 		id: number;
@@ -149,6 +149,7 @@ export const prerender = false;
 				tags = tags.filter(item => item.id !== tag.id);
 				await render();
 				notice.set('Etiqueta eliminada.', 'success');
+				notifySuccess('Etiqueta eliminada.');
 			});
 			actions.append(remove);
 
@@ -207,7 +208,8 @@ export const prerender = false;
 		event.preventDefault();
 		const values = new FormData(form);
 		const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-		if (submit) submit.disabled = true;
+		const originalSubmitHtml = submit?.innerHTML ?? '';
+		if (submit) { submit.disabled = true; submit.textContent = 'Guardando…'; }
 		try {
 			const result = await backend.from('tags').insert({
 				name: String(values.get('name')).trim(),
@@ -225,10 +227,13 @@ export const prerender = false;
 			tags = (rows ?? []) as TagRow[];
 			await render();
 			notice.set('Etiqueta creada.', 'success');
+			notifySuccess('Etiqueta creada.');
 		} catch (error) {
-			notice.set(errorMessage(error, 'No se pudo crear la etiqueta.'), 'error');
+			const message = errorMessage(error, 'No se pudo crear la etiqueta.');
+			notice.set(message, 'error');
+			notifyError(message);
 		} finally {
-			if (submit) submit.disabled = false;
+			if (submit) { submit.disabled = false; submit.innerHTML = originalSubmitHtml; }
 		}
 	});
 

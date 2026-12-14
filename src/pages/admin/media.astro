@@ -33,6 +33,7 @@ export const prerender = false;
 <script>
 	import { getCurrentSession, guardAdminSession, signOut } from '../../features/auth/auth.service';
 	import { errorMessage } from '../../core/errors';
+	import { notifyError, notifySuccess } from '../../features/admin/ui';
 
 	interface MediaItem {
 		id: string;
@@ -201,10 +202,13 @@ export const prerender = false;
 				summary.textContent = `${numberFormat.format(mediaTotals.total)} ${mediaTotals.total === 1 ? 'archivo' : 'archivos'} · ${formatBytes(mediaTotals.totalBytes)} en almacenamiento${mediaTotals.storageConfigured ? '' : ' · S3 sin configurar'}`;
 			}
 			showNotice('Imagen eliminada correctamente.', 'success');
+			notifySuccess('Imagen eliminada correctamente.');
 			if (grid && grid.querySelectorAll('article').length === 0) await loadMedia();
 		} catch (error) {
 			button.disabled = false;
-			showNotice(errorMessage(error, 'No se pudo eliminar la imagen.'));
+			const message = errorMessage(error, 'No se pudo eliminar la imagen.');
+			showNotice(message);
+			notifyError(message);
 		}
 	}
 
@@ -290,10 +294,13 @@ export const prerender = false;
 			const payload = await response.json().catch(() => null) as { media?: { id: string }; error?: { message?: string } } | null;
 			if (!response.ok) throw new Error(payload?.error?.message ?? 'No se pudo subir la imagen.');
 			showNotice('Imagen subida correctamente.', 'success');
+			notifySuccess('Imagen subida correctamente.');
 			fileInput.value = '';
 			await loadMedia();
 		} catch (error) {
-			showNotice(errorMessage(error, 'No se pudo subir la imagen.'));
+			const message = errorMessage(error, 'No se pudo subir la imagen.');
+			showNotice(message);
+			notifyError(message);
 		} finally {
 			uploadButton?.removeAttribute('disabled');
 		}

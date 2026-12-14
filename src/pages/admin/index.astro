@@ -38,6 +38,7 @@ export const prerender = false;
 	import { getCurrentSession } from '../../features/auth/auth.service';
 	import { errorMessage } from '../../core/errors';
 	import { hasRole } from '../../core/permissions';
+	import { notifyError, notifySuccess } from '../../features/admin/ui';
 
 	interface DashboardPost {
 		id: number | string;
@@ -291,9 +292,12 @@ export const prerender = false;
 			};
 			setMetric('media', numberFormat.format(mediaTotals.total), `${formatBytes(mediaTotals.totalBytes)} en almacenamiento`);
 			clearError();
+			notifySuccess('Imagen eliminada correctamente.');
 		} catch (error) {
 			button.disabled = false;
-			showError(errorMessage(error, 'No se pudo eliminar la imagen.'));
+			const message = errorMessage(error, 'No se pudo eliminar la imagen.');
+			showError(message);
+			notifyError(message);
 		}
 	}
 
@@ -483,10 +487,13 @@ export const prerender = false;
 			if (quickDraftTitle) quickDraftTitle.value = '';
 			if (quickDraftContent) quickDraftContent.value = '';
 			setDraftFeedback(`Borrador “${payload?.post?.title ?? title}” guardado.`, 'success');
+			notifySuccess('Borrador guardado correctamente');
 			await loadDashboard();
 			quickDraftTitle?.focus();
 		} catch (error) {
-			setDraftFeedback(errorMessage(error, 'No se pudo guardar el borrador.'), 'error');
+			const message = errorMessage(error, 'No se pudo guardar el borrador.');
+			setDraftFeedback(message, 'error');
+			notifyError(message);
 		} finally {
 			if (button) button.disabled = false;
 		}

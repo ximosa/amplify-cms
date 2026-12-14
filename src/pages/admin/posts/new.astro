@@ -16,6 +16,7 @@ export const prerender = false;
   import { stableMediaHtml } from '../../../features/content/media/media.service';
   import { errorMessage } from '../../../core/errors';
   import { initializeFeaturedImagePicker } from '../../../features/content/media/featured-image-picker';
+  import { notifyError, withLoading } from '../../../features/admin/ui';
   async function initialize() {
     const notice = document.getElementById('notice')!;
     const showError = (text: string) => { notice.textContent = text; notice.hidden = false; notice.classList.add('error'); };
@@ -32,33 +33,38 @@ export const prerender = false;
       form.addEventListener('submit', async event => {
         event.preventDefault();
         const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-        submit.disabled = true;
+        const statusValue = (document.getElementById('status') as HTMLSelectElement).value;
         notice.hidden = true;
         try {
-          const { data: sessionData, error: sessionError } = await getCurrentSession();
-          if (sessionError) throw sessionError;
-          if (!sessionData.session) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
-          const response = await fetch('/api/posts', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${sessionData.session.access_token}`,
-            },
-            body: JSON.stringify({
-            title: title.value.trim(),
-            dek: (document.getElementById('dek') as HTMLInputElement).value.trim() || null,
-            slug: slug.value.trim(),
-            content: stableMediaHtml(editor.getHTML()),
-            featured_image_id: featuredImageIdInput.value || null,
-            status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
-            category_ids: category.value ? [Number(category.value)] : [],
-            }),
+          await withLoading(submit, 'Guardando…', async () => {
+            const { data: sessionData, error: sessionError } = await getCurrentSession();
+            if (sessionError) throw sessionError;
+            if (!sessionData.session) throw new Error('Tu sesión ha caducado. Vuelve a iniciar sesión.');
+            const response = await fetch('/api/posts', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${sessionData.session.access_token}`,
+              },
+              body: JSON.stringify({
+              title: title.value.trim(),
+              dek: (document.getElementById('dek') as HTMLInputElement).value.trim() || null,
+              slug: slug.value.trim(),
+              content: stableMediaHtml(editor.getHTML()),
+              featured_image_id: featuredImageIdInput.value || null,
+              status: statusValue as 'draft' | 'published',
+              category_ids: category.value ? [Number(category.value)] : [],
+              }),
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result?.error?.message ?? 'No se pudo guardar el artículo.');
           });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result?.error?.message ?? 'No se pudo guardar el artículo.');
-          location.href = '/admin/posts';
-        } catch (e) { showError(errorMessage(e, 'No se pudo guardar el artículo.')); }
-        finally { submit.disabled = false; }
+          location.href = `/admin/posts?status=${statusValue === 'published' ? 'published' : 'saved'}`;
+        } catch (e) {
+          const message = errorMessage(e, 'No se pudo guardar el artículo.');
+          showError(message);
+          notifyError(`Error al guardar: ${message}`);
+        }
       });
     } catch (e) {
       showError(errorMessage(e, 'No se pudo preparar el editor.'));

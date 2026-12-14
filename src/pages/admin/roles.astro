@@ -105,7 +105,7 @@ export const prerender = false;
 	import { getCurrentSession } from '../../features/auth/auth.service';
 	import { browserRoleService } from '../../features/roles/compose';
 	import { errorMessage } from '../../core/errors';
-	import { adminNotice, emptyTableRow } from '../../features/admin/ui';
+	import { adminNotice, emptyTableRow, notifyError, notifySuccess } from '../../features/admin/ui';
 	import type { Role } from '../../features/roles/role.types';
 
 	interface UserWithRoles {
@@ -271,6 +271,7 @@ export const prerender = false;
 			if (!response.ok) throw new Error(result?.error?.message ?? 'No se pudo quitar el rol.');
 			await refreshUsers();
 			notice.set('Rol retirado correctamente.', 'success');
+			notifySuccess('Rol retirado correctamente.');
 		} catch (error) {
 			trigger.disabled = false;
 			notice.set(errorMessage(error, 'No se pudo quitar el rol.'), 'error');
@@ -384,8 +385,11 @@ export const prerender = false;
 			assignForm.reset();
 			await refreshUsers();
 			notice.set('Rol asignado correctamente.', 'success');
+			notifySuccess('Rol asignado correctamente.');
 		} catch (error) {
-			notice.set(errorMessage(error, 'No se pudo asignar el rol.'), 'error');
+			const message = errorMessage(error, 'No se pudo asignar el rol.');
+			notice.set(message, 'error');
+			notifyError(message);
 		} finally {
 			assignButton.disabled = users.length === 0 || roles.length === 0;
 		}

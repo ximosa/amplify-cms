@@ -39,7 +39,7 @@ export const prerender = false;
 	import { getCurrentSession } from '../../features/auth/auth.service';
 	import { getBrowserBackend } from '../../services/backend/browser';
 	import { errorMessage } from '../../core/errors';
-	import { adminNotice, emptyTableRow, formatAdminDate } from '../../features/admin/ui';
+	import { adminNotice, emptyTableRow, formatAdminDate, notifySuccess } from '../../features/admin/ui';
 
 	interface ContactMessage {
 		id: number;
@@ -144,6 +144,7 @@ export const prerender = false;
 					const left = messages.filter(m => !m.read).length;
 					summary.textContent = `${messages.length} ${messages.length === 1 ? 'mensaje' : 'mensajes'} · ${left} sin leer`;
 					notice.set('Estado del mensaje actualizado.', 'success');
+					notifySuccess('Estado del mensaje actualizado.');
 				} catch (error) {
 					notice.set(errorMessage(error, 'No se pudo actualizar el mensaje.'), 'error');
 				} finally {

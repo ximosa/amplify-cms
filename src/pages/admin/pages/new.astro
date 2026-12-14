@@ -15,6 +15,7 @@ export const prerender = false;
   import { createRichEditor } from '../../../features/content/editor/rich-editor';
   import { moveEmbeddedImagesToMedia, stableMediaHtml } from '../../../features/content/media/media.service';
   import { errorMessage } from '../../../core/errors';
+  import { notifyError, notifyWarning } from '../../../features/admin/ui';
 
   async function initialize() {
     const notice = document.getElementById('notice')!;
@@ -36,7 +37,9 @@ export const prerender = false;
         event.preventDefault();
         const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
         let pageWasCreated = false;
+        const originalSubmitHtml = submit.innerHTML;
         submit.disabled = true;
+        submit.textContent = 'Guardando…';
         notice.hidden = true;
         try {
           const createdPage = await browserContentTypeService().createEntry({
@@ -75,6 +78,7 @@ export const prerender = false;
           if (menuReadError) {
             submit.disabled = true;
             showError(`La página se guardó, pero no se pudo añadir al menú: ${menuReadError.message}`);
+            notifyWarning(`La página se guardó, pero no se pudo añadir al menú: ${menuReadError.message}`);
             return;
           }
           const position = (menuItems ?? []).reduce((max, item) => Math.max(max, item.position), -1) + 1;
@@ -82,11 +86,21 @@ export const prerender = false;
           if (menuInsertError) {
             submit.disabled = true;
             showError(`La página se guardó, pero no se añadió al menú: ${menuInsertError.message}`);
+            notifyWarning(`La página se guardó, pero no se añadió al menú: ${menuInsertError.message}`);
             return;
           }
           location.href = '/admin/menus?added=1';
-        } catch (e) { showError(errorMessage(e, 'No se pudo guardar la página.')); }
-        finally { if (!pageWasCreated) submit.disabled = false; }
+        } catch (e) {
+          const message = errorMessage(e, 'No se pudo guardar la página.');
+          showError(message);
+          notifyError(`Error al guardar: ${message}`);
+        }
+        finally {
+          if (!pageWasCreated) {
+            submit.disabled = false;
+            submit.innerHTML = originalSubmitHtml;
+          }
+        }
       });
     } catch (e) {
       showError(errorMessage(e, 'No se pudo preparar el editor.'));

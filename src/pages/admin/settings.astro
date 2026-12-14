@@ -140,7 +140,7 @@ export const prerender = false;
 <script>
 	import { getCurrentSession } from '../../features/auth/auth.service';
 	import { errorMessage } from '../../core/errors';
-	import { adminNotice } from '../../features/admin/ui';
+	import { adminNotice, notifyError, notifySuccess } from '../../features/admin/ui';
 	import { initializeFeaturedImagePicker, type FeaturedImagePickerIds } from '../../features/content/media/featured-image-picker';
 
 	const notice = adminNotice();
@@ -316,7 +316,9 @@ export const prerender = false;
 
 	form.addEventListener('submit', async event => {
 		event.preventDefault();
+		const originalSaveHtml = saveButton.innerHTML;
 		saveButton.disabled = true;
+		saveButton.textContent = 'Guardando…';
 		notice.clear();
 		try {
 			const token = await accessToken();
@@ -360,14 +362,19 @@ export const prerender = false;
 			const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
 			if (response.status === 403) {
 				notice.set('No tienes permisos para cambiar los ajustes.', 'error');
+				notifyError('No tienes permisos para cambiar los ajustes.');
 				return;
 			}
 			if (!response.ok) throw new Error(payload?.error?.message ?? 'No se pudieron guardar los ajustes.');
 			notice.set('Ajustes guardados correctamente.', 'success');
+			notifySuccess('Ajustes guardados correctamente');
 		} catch (error) {
-			notice.set(errorMessage(error, 'No se pudieron guardar los ajustes.'), 'error');
+			const message = errorMessage(error, 'No se pudieron guardar los ajustes.');
+			notice.set(message, 'error');
+			notifyError(message);
 		} finally {
 			saveButton.disabled = false;
+			saveButton.innerHTML = originalSaveHtml;
 		}
 	});
 

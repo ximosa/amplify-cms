@@ -70,6 +70,7 @@ export const prerender = false;
 		adminStatusBadge,
 		emptyTableRow,
 		formatAdminDate,
+		notifySuccess,
 	} from '../../../features/admin/ui';
 	import type { ContentEntry } from '../../../features/content/types/content-type.types';
 
@@ -115,6 +116,7 @@ export const prerender = false;
 				pages = pages.filter(item => item.id !== page.id);
 				render();
 				notice.set('Página eliminada.', 'success');
+				notifySuccess('Página eliminada.');
 			} catch (error) {
 				remove.disabled = false;
 				notice.set(errorMessage(error, 'No se pudo eliminar la página.'), 'error');

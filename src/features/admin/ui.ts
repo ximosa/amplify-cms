@@ -63,6 +63,51 @@ export function adminNotice(selector = '#notice') {
 	return { element, set, clear };
 }
 
+export type AdminToastTone = 'success' | 'error' | 'warning' | 'info';
+
+/**
+ * Muestra un aviso flotante (toast) en el panel. El contenedor y el listener
+ * viven en AdminLayout; aquí solo se dispara el evento (también funciona
+ * para acciones que terminan en redirección si la página destino incluye
+ * el listener, que es global del layout).
+ */
+export function notify(message: string, tone: AdminToastTone = 'info'): void {
+	window.dispatchEvent(new CustomEvent('admin:notify', { detail: { message, tone } }));
+}
+
+export function notifySuccess(message: string): void {
+	notify(message, 'success');
+}
+
+export function notifyError(message: string): void {
+	notify(message, 'error');
+}
+
+export function notifyWarning(message: string): void {
+	notify(message, 'warning');
+}
+
+/**
+ * Ejecuta una acción de botón deshabilitándolo y cambiando su texto
+ * (p. ej. «Guardando…») mientras termina, para feedback inmediato y
+ * evitar dobles envíos. Restaura el contenido original siempre.
+ */
+export async function withLoading<T>(
+	button: HTMLButtonElement,
+	loadingText: string,
+	action: () => Promise<T>,
+): Promise<T> {
+	const original = button.innerHTML;
+	button.disabled = true;
+	button.textContent = loadingText;
+	try {
+		return await action();
+	} finally {
+		button.disabled = false;
+		button.innerHTML = original;
+	}
+}
+
 export function emptyTableRow(columns: number, message: string): HTMLTableRowElement {
 	const row = document.createElement('tr');
 	const cell = document.createElement('td');

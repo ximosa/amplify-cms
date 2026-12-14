@@ -52,7 +52,7 @@ export const prerender = false;
 	import { getCurrentSession } from '../../features/auth/auth.service';
 	import { browserContentTypeService } from '../../features/content/types/compose';
 	import { errorMessage } from '../../core/errors';
-	import { adminNotice, adminSlugify } from '../../features/admin/ui';
+	import { adminNotice, adminSlugify, notifySuccess } from '../../features/admin/ui';
 	import type { ContentFieldType, ContentType } from '../../features/content/types/content-type.types';
 
 	const notice = adminNotice();
@@ -175,6 +175,7 @@ export const prerender = false;
 						types = types.filter(item => item.id !== type.id);
 						render();
 						notice.set('Tipo eliminado.', 'success');
+						notifySuccess('Tipo eliminado.');
 					} catch (error) {
 						remove.disabled = false;
 						notice.set(errorMessage(error, 'No se pudo eliminar el tipo.'), 'error');
@@ -226,6 +227,7 @@ export const prerender = false;
 						await service.deleteField(field.id);
 						await renderFields(typeId, panel);
 						notice.set('Campo eliminado.', 'success');
+						notifySuccess('Campo eliminado.');
 					} catch (error) {
 						remove.disabled = false;
 						notice.set(errorMessage(error, 'No se pudo eliminar el campo.'), 'error');
@@ -296,6 +298,7 @@ export const prerender = false;
 					});
 					await renderFields(typeId, panel);
 					notice.set('Campo añadido.', 'success');
+					notifySuccess('Campo añadido.');
 				} catch (error) {
 					submit.disabled = false;
 					notice.set(errorMessage(error, 'No se pudo añadir el campo.'), 'error');
@@ -335,6 +338,7 @@ export const prerender = false;
 			types = await service.listContentTypes();
 			render();
 			notice.set('Tipo creado.', 'success');
+			notifySuccess('Tipo creado.');
 		} catch (error) {
 			notice.set(errorMessage(error, 'No se pudo crear el tipo.'), 'error');
 		} finally {

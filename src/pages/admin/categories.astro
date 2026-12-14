@@ -70,7 +70,7 @@ export const prerender = false;
 	import { browserCategoryService } from '../../features/content/categories/compose';
 	import { getBrowserBackend } from '../../services/backend/browser';
 	import { errorMessage } from '../../core/errors';
-	import { adminNotice, adminSlugify, emptyTableRow } from '../../features/admin/ui';
+	import { adminNotice, adminSlugify, emptyTableRow, notifyError, notifySuccess } from '../../features/admin/ui';
 	import type { Category } from '../../features/content/categories/category.types';
 
 	const notice = adminNotice();
@@ -129,6 +129,7 @@ export const prerender = false;
 				categories = categories.filter(item => item.id !== category.id);
 				await render();
 				notice.set('Categoría eliminada.', 'success');
+				notifySuccess('Categoría eliminada.');
 			});
 			actions.append(remove);
 
@@ -165,7 +166,8 @@ export const prerender = false;
 		event.preventDefault();
 		const values = new FormData(form);
 		const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-		if (submit) submit.disabled = true;
+		const originalSubmitHtml = submit?.innerHTML ?? '';
+		if (submit) { submit.disabled = true; submit.textContent = 'Guardando…'; }
 		try {
 			const { error } = await backend.from('categories').insert({
 				name: String(values.get('name')).trim(),
@@ -177,10 +179,13 @@ export const prerender = false;
 			categories = await browserCategoryService().listReadable();
 			await render();
 			notice.set('Categoría añadida.', 'success');
+			notifySuccess('Categoría añadida.');
 		} catch (error) {
-			notice.set(errorMessage(error, 'No se pudo añadir la categoría.'), 'error');
+			const message = errorMessage(error, 'No se pudo añadir la categoría.');
+			notice.set(message, 'error');
+			notifyError(message);
 		} finally {
-			if (submit) submit.disabled = false;
+			if (submit) { submit.disabled = false; submit.innerHTML = originalSubmitHtml; }
 		}
 	});
 

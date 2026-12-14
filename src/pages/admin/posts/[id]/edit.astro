@@ -19,6 +19,7 @@ const { id } = Astro.params;
   import { moveEmbeddedImagesToMedia, resolveEditorMediaHtml, stableMediaHtml } from '../../../../features/content/media/media.service';
   import { errorMessage } from '../../../../core/errors';
   import { initializeFeaturedImagePicker } from '../../../../features/content/media/featured-image-picker';
+  import { notifyError, withLoading } from '../../../../features/admin/ui';
   async function initialize() {
     const notice = document.getElementById('notice')!;
     const showError = (text: string) => { notice.textContent = text; notice.hidden = false; notice.classList.add('error'); };
@@ -65,26 +66,42 @@ const { id } = Astro.params;
       form.addEventListener('submit', async event => {
         event.preventDefault();
         const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
-        submit.disabled = true;
+        const statusValue = (document.getElementById('status') as HTMLSelectElement).value;
+        const wasPublished = post.status === 'published';
         notice.hidden = true;
         try {
-          await browserPostService().update(id, {
-            title: (document.getElementById('title') as HTMLInputElement).value.trim(),
-            dek: (document.getElementById('dek') as HTMLInputElement).value.trim() || null,
-            slug: (document.getElementById('slug') as HTMLInputElement).value.trim(),
-            content: stableMediaHtml(await moveEmbeddedImagesToMedia(editor.getHTML())),
-            featured_image_id: featuredImageIdInput.value || null,
-            status: (document.getElementById('status') as HTMLSelectElement).value as 'draft' | 'published',
-            category_ids: category.value ? [Number(category.value)] : [],
+          await withLoading(submit, 'Guardando…', async () => {
+            await browserPostService().update(id, {
+              title: (document.getElementById('title') as HTMLInputElement).value.trim(),
+              dek: (document.getElementById('dek') as HTMLInputElement).value.trim() || null,
+              slug: (document.getElementById('slug') as HTMLInputElement).value.trim(),
+              content: stableMediaHtml(await moveEmbeddedImagesToMedia(editor.getHTML())),
+              featured_image_id: featuredImageIdInput.value || null,
+              status: statusValue as 'draft' | 'published',
+              category_ids: category.value ? [Number(category.value)] : [],
+            });
           });
-          location.href = '/admin/posts';
-        } catch (e) { showError(errorMessage(e, 'No se pudo guardar el artículo.')); }
-        finally { submit.disabled = false; }
+          const statusParam = statusValue === 'published' ? 'published' : (wasPublished ? 'unpublished' : 'saved');
+          location.href = `/admin/posts?status=${statusParam}`;
+        } catch (e) {
+          const message = errorMessage(e, 'No se pudo guardar el artículo.');
+          showError(message);
+          notifyError(`Error al guardar: ${message}`);
+        }
       });
       document.getElementById('delete')!.addEventListener('click', async () => {
         if (!confirm('¿Eliminar este artículo? Esta acción no se puede deshacer.')) return;
-        try { await browserPostService().delete(id); location.href = '/admin/posts'; }
-        catch (e) { showError(errorMessage(e, 'No se pudo eliminar el artículo.')); }
+        const deleteButton = document.getElementById('delete') as HTMLButtonElement;
+        try {
+          await withLoading(deleteButton, 'Eliminando…', async () => {
+            await browserPostService().delete(id);
+          });
+          location.href = '/admin/posts?status=deleted';
+        } catch (e) {
+          const message = errorMessage(e, 'No se pudo eliminar el artículo.');
+          showError(message);
+          notifyError(message);
+        }
       });
     } catch (e) {
       showError(errorMessage(e, 'No se pudo cargar el artículo.'));
