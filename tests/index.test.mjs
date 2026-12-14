@@ -35,7 +35,9 @@ test('source and docs contain no common UTF-8 mojibake markers', async () => {
 			else files.push(path);
 		}
 	}
-	for (const root of roots) await collect(root);
+	for (const root of roots) {
+		try { await collect(root); } catch (e) { if (e?.code !== 'ENOENT') throw e; }
+	}
 	files.push('README.md');
 	const mojibake = /(?:Ã[\u0080-\u00BF]|Â[\u0080-\u00BF]|â€|ï¿½|�)/;
 	for (const file of files) {
